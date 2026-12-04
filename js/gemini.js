@@ -1,76 +1,47 @@
-/**
- * OOS Gemini client (browser CDN)
- * - @google/genai via esm.sh
- * - GEMINI_API_KEY is loaded from ./.env (not hardcoded)
- *
- * ⚠ .env를 fetch 하므로 로컬 서버로 열어야 합니다 (Live Server 등).
- *   file:// 더블클릭만으로는 .env를 읽을 수 없습니다.
- */
-import { GoogleGenAI } from "https://esm.sh/@google/genai@1.30.0";
-
-let apiKey = "";
-let model = "gemini-2.0-flash";
-let ai = null;
+/** OOS Gemini client. The OOS server reads the API key and calls Gemini. */
 let readyPromise = null;
 
-function parseEnv(text) {
-  const out = {};
-  String(text || "")
-    .split(/\r?\n/)
-    .forEach((raw) => {
-      const line = raw.trim();
-      if (!line || line.startsWith("#")) return;
-      const i = line.indexOf("=");
-      if (i < 0) return;
-      const key = line.slice(0, i).trim();
-      let val = line.slice(i + 1).trim();
-      if (
-        (val.startsWith('"') && val.endsWith('"')) ||
-        (val.startsWith("'") && val.endsWith("'"))
-      ) {
-        val = val.slice(1, -1);
-      }
-      out[key] = val;
-    });
-  return out;
-}
-
-async function loadEnv() {
-  // prefer .env; also try env without dot if host blocks dotfiles
-  let lastError = null;
-  for (const path of ["./.env", "./env", "/.env"]) {
-    try {
-      const res = await fetch(path, { cache: "no-store" });
-      if (!res.ok) {
-        lastError = new Error(`${path} HTTP ${res.status}`);
-        continue;
-      }
-      const env = parseEnv(await res.text());
-      const key = (env.GEMINI_API_KEY || "").trim();
-      if (!key) {
-        lastError = new Error(`${path}에 GEMINI_API_KEY가 없습니다.`);
-        continue;
-      }
-      apiKey = key;
-      if ((env.GEMINI_MODEL || "").trim()) model = env.GEMINI_MODEL.trim();
-      ai = new GoogleGenAI({ apiKey });
-      return { ok: true, model, source: path };
-    } catch (e) {
-      lastError = e;
-    }
+async function proxyRequest(endpoint, options) {
+  let response;
+  try {
+    response = await fetch('./api/' + endpoint, options);
+  } catch {
+    throw new Error('Counter Cue AI 서버에 연결되지 않았어요. 서버를 켜고 다시 시도해 주세요.');
   }
-  throw new Error(
-    (lastError && lastError.message ? lastError.message + " — " : "") +
-      ".env의 GEMINI_API_KEY를 읽지 못했습니다. Live Server 등으로 http로 열고 .env가 프로젝트 루트에 있는지 확인하세요."
-  );
+
+  const data = await response.json().catch(() => null);
+  if (!data || response.status === 404 && !data.error) {
+    throw new Error('Counter Cue AI 서버가 필요한 기능이에요. Node 서버로 앱을 열어 주세요.');
+  }
+  if (/GEMINI_API_KEY.*없습니다/.test(data.error || '')) {
+    throw new Error('서버에 Gemini 키가 설정되지 않았어요.');
+  }
+  if (response.status === 401 || response.status === 403 || /api key not valid/i.test(data.error || '')) {
+    throw new Error('Gemini 키 인증에 실패했어요. 서버에 설정한 키와 프로젝트 권한을 확인해 주세요.');
+  }
+  if (response.status === 429) {
+    throw new Error('Gemini 사용 한도에 도달했어요. 잠시 후 다시 시도해 주세요.');
+  }
+  if (response.status === 503) {
+    throw new Error('지금 AI 요청이 몰리고 있어요. 잠시 후 다시 시도해 주세요.');
+  }
+  if (response.status === 504) {
+    throw new Error('AI 응답이 늦어지고 있어요. 잠시 후 다시 시도해 주세요.');
+  }
+  if (!response.ok || !data.ok) {
+    throw new Error('Gemini 응답을 받지 못했어요. 잠시 후 다시 시도해 주세요.');
+  }
+  return data;
 }
 
-/** Resolve once; safe to call many times */
 function ready() {
   if (!readyPromise) {
-    readyPromise = loadEnv().catch((e) => {
+    readyPromise = proxyRequest('health').then((data) => {
+      if (!data.geminiKeyConfigured) throw new Error('서버에 Gemini 키가 설정되지 않았어요.');
+      return data;
+    }).catch((error) => {
       readyPromise = null;
-      throw e;
+      throw error;
     });
   }
   return readyPromise;
@@ -94,15 +65,9 @@ function parseJsonLoose(text) {
 
 async function health() {
   try {
-    await ready();
-    return {
-      ok: true,
-      geminiKeyConfigured: Boolean(apiKey),
-      model,
-      mode: "browser-cdn-env",
-    };
-  } catch (e) {
-    return { ok: false, reason: "env", error: e.message };
+    return await ready();
+  } catch (error) {
+    return { ok: false, reason: 'server', error: error.message };
   }
 }
 
@@ -110,28 +75,21 @@ async function health() {
  * @param {{ prompt: string, systemInstruction?: string, responseJson?: boolean }} opts
  */
 async function generateContent(opts) {
-  opts = opts || {};
-  await ready();
-  const prompt = String(opts.prompt || "").trim();
-  if (!prompt) throw new Error("prompt가 비어 있습니다.");
-  if (!ai) throw new Error("Gemini 클라이언트가 초기화되지 않았습니다.");
+  const prompt = String(opts?.prompt || '').trim();
+  if (!prompt) throw new Error('prompt가 비어 있습니다.');
 
-  const config = {
-    temperature: 0.9,
-    maxOutputTokens: 1024,
-  };
-  if (opts.systemInstruction) config.systemInstruction = opts.systemInstruction;
-  if (opts.responseJson) config.responseMimeType = "application/json";
-
-  const response = await ai.models.generateContent({
-    model,
-    contents: prompt,
-    config,
+  const data = await proxyRequest('gemini', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      prompt,
+      systemInstruction: opts.systemInstruction,
+      responseJson: Boolean(opts.responseJson),
+    }),
   });
-
-  const text = String(response.text || "").trim();
-  if (!text) throw new Error("Gemini 응답이 비어 있습니다.");
-  return { ok: true, text, model };
+  const text = String(data.text || '').trim();
+  if (!text) throw new Error('Gemini 응답이 비어 있습니다.');
+  return { ok: true, text, model: data.model };
 }
 
 /** 연습용 손님 첫 멘트 */
@@ -142,7 +100,7 @@ async function generateGuestOpener(ctx) {
 
   const systemInstruction =
     "You write short guest lines for Korean part-time staff practicing workplace English. " +
-    "Keep guest English A2–B1, natural spoken English. Korean must be natural. " +
+    "Keep guest English A2–B1, natural spoken English. Use natural Korean with standard spelling, spacing, and particles. " +
     "Return JSON only.";
 
   const prompt =
@@ -204,7 +162,7 @@ async function generateJobEnglish(opts) {
   });
   const parsed = parseJsonLoose(res.text);
   if (!parsed) throw new Error("생성 결과를 해석하지 못했습니다.");
-  return { kind, industry, situation, ...parsed, rawText: res.text, model };
+  return { kind, industry, situation, ...parsed, rawText: res.text, model: res.model };
 }
 
 /** 편의 헬퍼: 회화 */
@@ -221,62 +179,138 @@ function loadVocab(industry, situation, count) {
 const roleplaySessions = new Map();
 let roleplaySeq = 0;
 
-/**
- * 어려운 알바 상황을 입력하면 외국인 손님이 먼저 말을 겁니다.
- * @param {{ situationKo: string, industry?: string }} opts
- * @returns {Promise<{ sessionId: string, guestEn: string, guestKo: string, turns: array }>}
- */
+const recentRoleplayOpenings = new Map();
+const recentRoleplayChecks = new Map();
+const roleplayOpeningStyles = [
+  "A brief, indirect opening. Hint at the problem or request. If there is a specific choice the staff could ask about, keep that choice for a later turn.",
+  "A direct but brief request. Name one important detail in plain English, then give the staff a chance to respond.",
+  "Start with a short observation or a natural reaction to what just happened. Let the staff find out the request by responding.",
+];
+
+function normalizeOpening(text) {
+  return text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+}
+
+function registerRoleplay({ industry, situationKo, situationKey, checkTopics, requests }, opening) {
+  const sessionId = "rp-" + ++roleplaySeq;
+  const turn = { role: "guest", en: String(opening.guestEn).trim(), ko: String(opening.guestKo || "").trim() };
+  const sceneKo = String(opening.sceneKo || "").trim();
+  roleplaySessions.set(sessionId, {
+    id: sessionId,
+    situationKo,
+    situationKey,
+    industry,
+    guestIntent: String(opening.guestIntent || "").trim(),
+    sceneKo,
+    checkTopics,
+    requests,
+    turns: [turn],
+  });
+  return {
+    sessionId,
+    guestEn: turn.en,
+    guestKo: turn.ko,
+    hintKo: String(opening.hintKo || '').trim(),
+    sceneKo,
+    turns: [turn],
+  };
+}
+
+/** Start a new customer conversation for a selected or user-entered situation. */
 async function startRoleplay(opts) {
   opts = opts || {};
   const situationKo = String(opts.situationKo || "").trim();
   if (!situationKo) throw new Error("어려웠던 상황을 입력해 주세요.");
   const industry = String(opts.industry || "카페").trim() || "카페";
+  const situationKey = JSON.stringify([industry, opts.situationId || normalizeOpening(situationKo)]);
+  const session = { industry, situationKo, situationKey, checkTopics: opts.checkTopics || [], requests: opts.requests || [] };
+  if (opts.opening?.guestEn?.trim()) return registerRoleplay(session, opts.opening);
+  const { nextStyle, lines } = recentRoleplayOpenings.get(situationKey) || { nextStyle: 0, lines: [] };
+  const previous = roleplaySessions.get(opts.previousSessionId);
+  const repeatedIntent = previous?.situationKey === situationKey ? previous.guestIntent : "";
 
   const systemInstruction =
-    "You are a foreign customer at a Korean part-time workplace. " +
-    "Speak natural A2–B1 English. Keep lines short (1–2 sentences). Return JSON only.";
+    "You play a customer at a Korean part-time workplace. Be realistic and use short, natural A2–B1 English. Use standard Korean spelling, spacing, and particles in Korean fields. Return JSON only.";
+  const prompt = `Start a roleplay. Industry: ${industry}\n` +
+    `Practice situation in Korean: ${situationKo}\n` +
+    `Opening style: ${roleplayOpeningStyles[nextStyle]}\n` +
+    `Recent first lines to avoid (change the approach, not just the greeting): ${JSON.stringify(lines)}\n` +
+    "Start where the interaction matters. Use one short spoken sentence or two very short ones. " +
+    "Keep facts explicitly given in the situation. Where facts are open, choose a plausible request or object. " +
+    (repeatedIntent ? `Repeat the previous customer's exact request and established details, at the same difficulty. Keep the same level of detail in the first line and rephrase naturally. Private intent to keep: ${repeatedIntent}\n` : "") +
+    "For a drink change with soy milk in the situation, an indirect first line could ask if the drink can still be changed; keep soy milk in the private intent. " +
+    "sceneKo is a short learner-facing description with only what the staff can already see or know. It must agree with the spoken line about what already happened. " +
+    "guestKo translates only the spoken line and never reveals private details. " +
+    "hintKo is a short Korean instruction on what the employee should ask, check, or say now. Give direction only, never a sample answer or private facts. " +
+    "guestIntent is one private sentence with the customer's exact request and the facts to keep consistent. " +
+    'JSON: {"sceneKo":"...","guestEn":"...","guestKo":"...","guestIntent":"...","hintKo":"..."}';
 
-  const prompt =
-    `Start a roleplay. Industry: ${industry}\n` +
-    `Staff struggled with this situation (Korean): ${situationKo}\n` +
-    `Write the FIRST guest line only.\n` +
-    `JSON: {"guestEn":"...","guestKo":"..."}\n`;
-
-  const res = await generateContent({
-    prompt,
-    systemInstruction,
-    responseJson: true,
-  });
-  const parsed = parseJsonLoose(res.text);
-  if (!parsed || !parsed.guestEn) {
-    throw new Error("역할극 시작 멘트를 만들지 못했습니다.");
+  const generateOpening = async (openingPrompt) => {
+    const result = await generateContent({ prompt: openingPrompt, systemInstruction, responseJson: true });
+    const opening = parseJsonLoose(result.text);
+    if (!String(opening?.guestEn || "").trim()) {
+      throw new Error("역할극 시작 멘트를 만들지 못했습니다.");
+    }
+    return opening;
+  };
+  let parsed = await generateOpening(prompt);
+  if (lines.some((line) => normalizeOpening(line) === normalizeOpening(parsed.guestEn))) {
+    parsed = await generateOpening(prompt + "\nThe previous output was a repeat. Start the interaction differently.");
   }
 
-  const sessionId = "rp-" + ++roleplaySeq;
-  const turn = {
-    role: "guest",
-    en: String(parsed.guestEn).trim(),
-    ko: String(parsed.guestKo || "").trim(),
-  };
-  const session = {
-    id: sessionId,
-    situationKo,
-    industry,
-    turns: [turn],
-  };
-  roleplaySessions.set(sessionId, session);
+  const roleplay = registerRoleplay(session, parsed);
+  recentRoleplayOpenings.delete(situationKey);
+  recentRoleplayOpenings.set(situationKey, {
+    nextStyle: (nextStyle + 1) % roleplayOpeningStyles.length,
+    lines: [...lines, roleplay.guestEn].slice(-3),
+  });
+  if (recentRoleplayOpenings.size > 30) {
+    recentRoleplayOpenings.delete(recentRoleplayOpenings.keys().next().value);
+  }
 
-  return {
-    sessionId,
-    guestEn: turn.en,
-    guestKo: turn.ko,
-    turns: session.turns.slice(),
-  };
+  return roleplay;
+}
+
+function rememberStaffCheck(situationKey, result) {
+  const topics = recentRoleplayChecks.get(situationKey) || new Map();
+  topics.set(result.topic, result.ko);
+  recentRoleplayChecks.delete(situationKey);
+  recentRoleplayChecks.set(situationKey, topics);
+  if (recentRoleplayChecks.size > 30) {
+    recentRoleplayChecks.delete(recentRoleplayChecks.keys().next().value);
+  }
+}
+
+function nextCheckOutcome(results, lastResult) {
+  const lastIndex = results.indexOf(lastResult);
+  const nextIndex = lastIndex < 0 ? Math.floor(Math.random() * results.length) : (lastIndex + 1) % results.length;
+  return results[nextIndex];
+}
+
+function staffCheckResult(session, proposed, canInferTopic) {
+  const topic = typeof proposed?.topic === "string" ? proposed.topic.trim() : "";
+  const generatedResult = typeof proposed?.resultKo === "string" ? proposed.resultKo.trim() : "";
+  const validResult = /[가-힣]/.test(generatedResult) && generatedResult.length <= 120;
+  let known = session.checkTopics.find((check) => check.id === topic);
+  if (!known && canInferTopic && !validResult && session.checkTopics.length === 1) {
+    known = session.checkTopics[0];
+  }
+  const key = known?.id || normalizeOpening(topic);
+  if (!key) return null;
+
+  const previous = session.turns.find((turn) => turn.role === "check-result" && turn.topic === key);
+  if (previous) return previous;
+
+  const ko = known
+    ? nextCheckOutcome(known.results, recentRoleplayChecks.get(session.situationKey)?.get(key))
+    : validResult ? generatedResult : "";
+  if (!ko) return null;
+  return { role: "check-result", topic: key, ko };
 }
 
 /**
  * 직원이 영어 답변 → 더 자연·간결한 알바 표현 제안 + 손님 다음 말
- * @param {{ sessionId: string, userEnglish: string }} opts
+ * @param {{ sessionId: string, userEnglish: string, inputMode?: string, deferTurn?: boolean }} opts
  */
 async function getFeedback(opts) {
   opts = opts || {};
@@ -288,48 +322,116 @@ async function getFeedback(opts) {
   if (!userEnglish) throw new Error("영어 답변을 입력해 주세요.");
 
   const session = roleplaySessions.get(sessionId);
-  session.turns.push({ role: "staff", en: userEnglish, ko: "" });
+  const staffTurn = { role: "staff", en: userEnglish, ko: "" };
+  const isVoice = opts.inputMode === "voice";
+  const isFiller = /^(?:oh|ah|uh|um|hmm|erm)(?: (?:oh|ah|uh|um|hmm|erm))*$/.test(normalizeOpening(userEnglish));
 
-  const history = session.turns
-    .map((t) => `${t.role === "guest" ? "Guest" : "Staff"}: ${t.en}`)
+  const turnCount = session.turns.length;
+  const turns = [...session.turns, staffTurn];
+  const history = turns
+    .map((t) => t.role === "check-result"
+      ? `Check result shown only to staff [${t.topic}]: ${t.ko}`
+      : `${t.role === "guest" ? "Guest" : "Staff"}: ${t.en}`)
     .join("\n");
 
   const systemInstruction =
-    "You coach Korean part-time staff in workplace English. " +
-    "Prefer short, natural service English. Return JSON only.";
-
+    "Return separate staff coaching, the customer reply, and a simulated staff check when applicable. Return JSON only.";
+  const knownChecks = session.checkTopics.map(({ id, task }) => `${id}: ${task}`).join("\n");
+  const currentCheckTopics = new Set(session.turns.filter((turn) => turn.role === "check-result").map((turn) => turn.topic));
+  const pastGeneratedChecks = [...(recentRoleplayChecks.get(session.situationKey) || [])]
+    .filter(([topic]) => !currentCheckTopics.has(topic) && !session.checkTopics.some((check) => check.id === topic))
+    .map(([topic, ko]) => `${topic}: ${ko}`).join("\n");
   const prompt =
-    `Industry: ${session.industry}\nSituation: ${session.situationKo}\n` +
-    `Dialogue so far:\n${history}\n\n` +
-    `The staff just said: "${userEnglish}"\n` +
-    `1) Suggest a better/more natural staff line (or same if already good)\n` +
-    `2) Give a short tip in Korean\n` +
-    `3) Write the next Guest reply\n` +
-    `JSON: {"betterEn":"...","tipKo":"...","score":"good"|"ok"|"bad","guestEn":"...","guestKo":"..."}\n`;
+    `Industry: ${session.industry}\nSituation: ${session.situationKo}\nSetting the employee can see: ${session.sceneKo}\n` +
+    `Dialogue so far (last Staff line is their actual answer):\n${history}\n\n` +
+    "First write staffFeedback. Evaluate the last Staff line as a response to the preceding Guest line, using only information available at that point. " +
+    "Use standard Korean spelling, spacing, and particles in Korean fields. tipKo is one short Korean sentence addressed to the learner. Say what worked or what to add to the actual reply. " +
+    "Use no reference wording as a requirement. A short, understandable answer that fits the learner's current step, including a relevant promise to check or a relevant clarification, is good. Leave betterEn empty for good answers. " +
+    "Only if there is a meaningful improvement, give one complete natural A2–B1 service line and one brief reason in Korean. Ignore minor grammar errors that do not affect understanding in this exchange. " +
+    "A filler-only reply such as Oh or Hmm is not a complete service response. Score it ok and give the specific question or action that would move the conversation on. " +
+    (isVoice ? "The answer is a speech transcript. Ignore punctuation, capitalization, and harmless recognition artifacts. " : "") +
+    "If the meaning fits and only the English sounds brusque or could be more natural, give ok and suggest a short rephrasing with the SAME intention. " +
+    "A natural clarification is good. If a sample is for a shade-based product, asking which shade is appropriate. If the product is unknown, ask which product. " +
+    "Use bad only for a material mismatch, and explain it specifically. Never grade by matching a model answer or assume unestablished stock or purchase requirements. " +
+    "Check results in the history are established facts visible to the employee only. If staff report a result that contradicts the confirmed fact, point out the mismatch, suggest a line consistent with the result, and set customer.done to false. The customer never reads or reveals the result before the employee says it. A clear, polite report of the confirmed result is valid without an invented explanation or workaround. " +
+    `\nKnown staff check topics (only use one when it matches the actual check):\n${knownChecks || "None"}\n` +
+    "Set staffCheck only if the actual last staff reply commits to checking a relevant fact now, including asking for a moment to check. A routine pause, a question asking the customer for information, an offer to check only if accepted, or already reporting a result means staffCheck is null. If the employee needs the customer to answer a question before they can check, wait for that answer instead. " +
+    "For a matching known check, return its exact topic ID and an empty resultKo. Otherwise use a short English topic key and one short Korean sentence describing a plausible simulated outcome, consistent with facts already established. Reuse the exact same key for a repeated check. Only describe the fact the employee checked. Do not write a sample reply or give away the customer's private preference. " +
+    (pastGeneratedChecks ? `\nOutcomes from earlier practice runs, never facts for the current run:\n${pastGeneratedChecks}\n` +
+      "For the same check, use the same topic key and choose a meaningfully different outcome when the situation allows. For a yes/no check, prefer the opposite. Honor facts explicitly fixed by the current situation. " : "") +
+    "If staffCheck is present, keep the conversation open for the staff to report back. The customer acknowledges briefly unless a missed request still needs to be asked again. " +
+    `Private intent for the customer response only: ${session.guestIntent}\n` +
+    "Now write customer.en as the next line spoken by the CUSTOMER in short A2–B1 English, and customer.ko as its Korean translation. " +
+    "Reply to what the staff actually said, even if it was different from betterEn. Answer questions with the needed detail and keep established facts consistent. " +
+    "If staff will check or ask the customer to wait without asking a direct question, give a brief acknowledgment such as Sure, thank you, or re-ask a separate overlooked request when applicable. Keep the interaction open for staff to report back. " +
+    "If staff ask a relevant question, answer it directly rather than jumping to a scripted topic. Do not invent service rules, stock, or a requirement to purchase. " +
+    "A short yes or sure may invite a detail if the employee is not asking the customer to wait. For filler only, briefly restate what already needs confirming and wait. Do not answer an unasked question, reveal a new preference, or start a new request. " +
+    "When the guest asked for several distinct things and the staff reasonably addressed only some, the customer politely asks only about an overlooked request, even if the staff offered to check one other request. Use the whole history to avoid re-asking a request already addressed. Set reasksMissed to true, done to false, and keep tipKo neutral without revealing a model answer. A request addressed with a relevant clarification or an explicit offer to check is not overlooked. A generic pause by itself is not a reason to pick one request at random. " +
+    (session.requests.length ? "For this exercise use missedRequestId with the exact ID when re-asking one of these: " +
+      session.requests.map(({ id, label }) => id + " = " + label).join("; ") + ". Otherwise leave missedRequestId empty. " : "") +
+    "When all requests have been handled, give a natural closing line and set customer.done to true. Otherwise set it to false. " +
+    "For customer.hintKo, tell the learner in one short Korean instruction what to do in response to this new customer line. Use visible facts only. Do not give a model answer. " +
+    'JSON: {"staffFeedback":{"betterEn":"","tipKo":"...","score":"good|ok|bad"},"customer":{"en":"...","ko":"...","hintKo":"...","done":false,"reasksMissed":false,"missedRequestId":""},"staffCheck":null} or replace null with {"topic":"...","resultKo":"..."} when a check is appropriate.';
 
   const res = await generateContent({
     prompt,
     systemInstruction,
     responseJson: true,
   });
-  const parsed = parseJsonLoose(res.text);
-  if (!parsed) throw new Error("피드백을 해석하지 못했습니다.");
+  const decoded = parseJsonLoose(res.text);
+  const parsed = Array.isArray(decoded) && decoded.length === 1 ? decoded[0] : decoded;
+  const spoken = userEnglish.replace(/’/g, "'");
+  const asksForDetails = /(?:^|[.,!?]\s*|\band\s+)(?:which|what|where|how much|how many|could you|can you|do you)\b/i.test(spoken);
+  const willCheck = /\b(?:i'll|i will|let me)\s+(?:just\s+)?(?:check|double[- ]check|find out|look into|see (?:if|whether))\b/i.test(spoken)
+    || /확인\s*(?:해\s*(?:볼게요|보겠습니다|드릴게요)|하겠습니다)/.test(spoken);
+  const checkResult = parsed && !isFiller ? staffCheckResult(session, parsed.staffCheck, willCheck && !asksForDetails) : null;
+  const newResult = checkResult && !session.turns.includes(checkResult) ? checkResult : null;
+  let customer = parsed?.customer;
+  const missed = session.requests.find((request) => request.id === customer?.missedRequestId);
+  const reasksMissed = !isFiller && Boolean(missed || customer?.reasksMissed === true);
+  if (reasksMissed) {
+    customer = missed
+      ? { en: missed.en, ko: missed.ko, hintKo: missed.hintKo, done: false }
+      : { ...customer, done: false };
+  } else if (parsed && isFiller) {
+    customer = { en: "Could you help me with that?", ko: "그거 좀 도와주실 수 있을까요?", done: false };
+  } else if (parsed && (checkResult || (willCheck && !asksForDetails))) {
+    customer = { en: "Sure, thank you.", ko: "네, 감사합니다.", done: false };
+  }
+  if (!String(customer?.en || "").trim()) throw new Error("손님의 다음 대사를 읽지 못했습니다.");
 
   const guestTurn = {
     role: "guest",
-    en: String(parsed.guestEn || "").trim(),
-    ko: String(parsed.guestKo || "").trim(),
+    en: String(customer.en).trim(),
+    ko: String(customer.ko || "").trim(),
   };
-  if (guestTurn.en) session.turns.push(guestTurn);
+  const nextTurns = [staffTurn];
+  if (newResult && reasksMissed) nextTurns.push(newResult);
+  nextTurns.push(guestTurn);
+  if (newResult && !reasksMissed) nextTurns.push(newResult);
+  function commitTurn() {
+    if (session.turns.length !== turnCount) return false;
+    session.turns.push(...nextTurns);
+    if (newResult) rememberStaffCheck(session.situationKey, newResult);
+    return true;
+  }
+  if (!opts.deferTurn) commitTurn();
 
   return {
     sessionId,
-    betterEn: String(parsed.betterEn || "").trim(),
-    tipKo: String(parsed.tipKo || "").trim(),
-    score: parsed.score || "ok",
+    betterEn: reasksMissed ? "" : String(parsed.staffFeedback?.betterEn || "").trim(),
+    tipKo: reasksMissed ? "손님이 남은 요청을 다시 물어봐요." : isFiller && parsed.staffFeedback?.score === "good"
+      ? "짧게 반응한 뒤, 손님이 원하는 것을 확인해 보세요."
+      : String(parsed.staffFeedback?.tipKo || "").trim(),
+    score: isFiller || reasksMissed ? "ok" : parsed.staffFeedback?.score || "ok",
+    reasksMissed,
+    done: customer.done === true,
     guestEn: guestTurn.en,
     guestKo: guestTurn.ko,
-    turns: session.turns.slice(),
+    hintKo: String(customer.hintKo || '').trim(),
+    checkResult: newResult?.ko || "",
+    turns: [...session.turns.slice(0, turnCount), ...nextTurns],
+    ...(opts.deferTurn ? { commitTurn } : {}),
   };
 }
 
@@ -511,6 +613,4 @@ window.OOS_GEMINI = {
   startSpeechRecognition,
 };
 
-// Kick off env load early so practice can use AI sooner
-ready().catch((e) => console.warn("[OOS_GEMINI]", e.message));
 window.dispatchEvent(new CustomEvent("oos-gemini-ready"));

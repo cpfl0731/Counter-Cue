@@ -1,7 +1,7 @@
 /**
  * OOS local proxy — keeps GEMINI_API_KEY on the server only.
  * Run from project root: node src/server.mjs
- * Open: http://localhost:8787
+ * Open: http://localhost:8791
  */
 import http from "http";
 import fs from "fs";
@@ -9,7 +9,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-/** Project root (one level above src/) — serves index.html, js/, assets/, .env */
+/** Project root (one level above src/) — serves the app and reads the private .env */
 const ROOT = path.resolve(__dirname, "..");
 
 function loadEnv(filePath) {
@@ -35,9 +35,11 @@ function loadEnv(filePath) {
 }
 
 const env = { ...loadEnv(path.join(ROOT, ".env")), ...process.env };
-const PORT = Number(env.PORT) || 8787;
+const PORT = Number(env.PORT) || 8791;
 const API_KEY = (env.GEMINI_API_KEY || "").trim();
-const MODEL = (env.GEMINI_MODEL || "gemini-2.0-flash").trim();
+const DEFAULT_MODEL = "gemini-3.5-flash-lite";
+const MODEL = (env.GEMINI_MODEL || "").trim() || DEFAULT_MODEL;
+const FALLBACK_MODEL = MODEL === DEFAULT_MODEL ? "gemini-3.1-flash-lite" : DEFAULT_MODEL;
 
 const MIME = {
   ".html": "text/html; charset=utf-8",
@@ -78,7 +80,7 @@ function readBody(req) {
 function safeJoin(root, urlPath) {
   const decoded = decodeURIComponent((urlPath || "/").split("?")[0]);
   const rel = decoded.replace(/^\/+/, "") || "index.html";
-  if (rel.includes("\0") || rel.split(/[/\\]/).some((p) => p === "..")) return null;
+  if (rel.includes("\0") || rel.split(/[/\\]/).some((p) => p.startsWith("."))) return null;
   const full = path.normalize(path.join(root, rel));
   if (!full.startsWith(path.normalize(root + path.sep)) && full !== path.normalize(root)) {
     return null;
@@ -86,21 +88,27 @@ function safeJoin(root, urlPath) {
   return full;
 }
 
-async function callGemini({ prompt, systemInstruction, responseJson }) {
+async function callGemini(payload) {
   if (!API_KEY) {
     const err = new Error("GEMINI_API_KEY가 .env에 없습니다.");
     err.status = 503;
     throw err;
   }
 
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-    MODEL
-  )}:generateContent?key=${encodeURIComponent(API_KEY)}`;
+  try {
+    return await generateWithGemini(MODEL, payload);
+  } catch (error) {
+    if (error.status !== 503) throw error;
+    return generateWithGemini(FALLBACK_MODEL, payload);
+  }
+}
+
+async function generateWithGemini(model, { prompt, systemInstruction, responseJson }) {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
 
   const body = {
     contents: [{ role: "user", parts: [{ text: prompt }] }],
     generationConfig: {
-      temperature: 0.9,
       maxOutputTokens: 1024,
     },
   };
@@ -111,24 +119,27 @@ async function callGemini({ prompt, systemInstruction, responseJson }) {
     body.generationConfig.responseMimeType = "application/json";
   }
 
+  const signal = AbortSignal.timeout(20000);
   const r = await fetch(url, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", "x-goog-api-key": API_KEY },
     body: JSON.stringify(body),
+    signal,
   });
   const data = await r.json().catch(() => ({}));
+  signal.throwIfAborted();
   if (!r.ok) {
     const msg =
       (data.error && data.error.message) ||
       `Gemini HTTP ${r.status}`;
-    const err = new Error(msg);
+    const err = new Error(msg.replaceAll(API_KEY, "[redacted]"));
     err.status = r.status;
     throw err;
   }
   const text =
     data.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") ||
     "";
-  return { text, raw: data, model: MODEL };
+  return { text, model };
 }
 
 const server = http.createServer(async (req, res) => {
@@ -169,7 +180,8 @@ const server = http.createServer(async (req, res) => {
       });
       sendJson(res, 200, { ok: true, text: result.text, model: result.model });
     } catch (e) {
-      sendJson(res, e.status || 500, {
+      const status = e.name === "TimeoutError" ? 504 : e.status || 500;
+      sendJson(res, status, {
         ok: false,
         error: e.message || "Gemini 호출 실패",
       });
@@ -194,17 +206,12 @@ const server = http.createServer(async (req, res) => {
     send(res, 404, "Not found", "text/plain; charset=utf-8");
     return;
   }
-  // Never serve .env
-  if (path.basename(filePath) === ".env" || filePath.endsWith(`${path.sep}.env`)) {
-    send(res, 404, "Not found", "text/plain; charset=utf-8");
-    return;
-  }
   const ext = path.extname(filePath).toLowerCase();
   const type = MIME[ext] || "application/octet-stream";
   send(res, 200, fs.readFileSync(filePath), type);
 });
 
-server.listen(PORT, () => {
+server.listen(PORT, "localhost", () => {
   console.log(`OOS proxy running at http://localhost:${PORT}`);
   console.log(
     API_KEY

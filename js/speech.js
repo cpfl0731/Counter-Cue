@@ -72,10 +72,24 @@ window.OOS_SPEECH = (function () {
     return score;
   }
 
+  function wantsAustralianFemale() {
+    return prefs.accent === "au" && prefs.gender === "female";
+  }
+
   function pickBestVoice() {
     if (!supported()) return null;
     const voices = window.speechSynthesis.getVoices() || [];
     if (!voices.length) return null;
+    if (wantsAustralianFemale()) {
+      const candidates = voices.filter((voice) => {
+        const name = voice.name || "";
+        return /^en[-_]au(?:[-_]|$)/i.test(voice.lang || "") &&
+          !/\b(?:male|man)\b/i.test(name) &&
+          /\b(?:female|woman|catherine|karen|natasha(?:neural)?|annette(?:neural)?|carly(?:neural)?|elsie(?:neural)?|freya(?:neural)?|joanne(?:neural)?|kim(?:neural)?|tina(?:neural)?)\b/i.test(name);
+      });
+      candidates.sort((a, b) => scoreVoice(b) - scoreVoice(a));
+      return candidates[0] || null;
+    }
     const ranked = voices.slice().sort((a, b) => scoreVoice(b) - scoreVoice(a));
     // If no good accent match, still return best English
     return ranked[0] && scoreVoice(ranked[0]) > -500 ? ranked[0] : ranked.find((v) => (v.lang || "").toLowerCase().startsWith("en")) || ranked[0];
@@ -112,13 +126,18 @@ window.OOS_SPEECH = (function () {
 
     const run = function () {
       try {
+        const australianFemale = wantsAustralianFemale();
+        const voice = australianFemale ? refreshVoices() : cachedVoice || refreshVoices();
+        if (australianFemale && !voice) {
+          if (onError) onError("업데이트 예정");
+          return;
+        }
         window.speechSynthesis.cancel();
         const u = new SpeechSynthesisUtterance(String(text).trim());
-        const voice = cachedVoice || refreshVoices();
         const langMap = { us: "en-US", gb: "en-GB", au: "en-AU" };
         if (voice) {
           u.voice = voice;
-          u.lang = voice.lang || langMap[prefs.accent] || "en-US";
+          u.lang = australianFemale ? "en-AU" : voice.lang || langMap[prefs.accent] || "en-US";
         } else {
           u.lang = langMap[prefs.accent] || "en-US";
         }
@@ -126,7 +145,11 @@ window.OOS_SPEECH = (function () {
         u.rate = 0.88;
         u.pitch = 1;
         u.volume = 1;
-        u.onerror = function () {
+        u.onerror = function (event) {
+          if (australianFemale && ["voice-unavailable", "language-unavailable", "synthesis-unavailable"].includes(event?.error)) {
+            if (onError) onError("업데이트 예정");
+            return;
+          }
           if (onError) onError("음성 재생에 실패했습니다. 기기 설정을 확인해 주세요.");
         };
         u.onend = function () {
@@ -154,7 +177,7 @@ window.OOS_SPEECH = (function () {
 
   function getVoiceLabel() {
     const v = cachedVoice || refreshVoices();
-    return v ? v.name : "기본 영어 음성";
+    return v ? v.name : wantsAustralianFemale() ? "업데이트 예정" : "기본 영어 음성";
   }
 
   function availableAccents() {
@@ -172,48 +195,131 @@ window.OOS_SPEECH = (function () {
     };
   }
 
-  function listen(handlers) {
-    handlers = handlers || {};
-    if (!listenSupported()) {
-      if (handlers.onError) {
-        handlers.onError("이 브라우저에서는 음성 인식을 지원하지 않습니다. Chrome/Edge를 권장합니다.");
+  function recognitionError(error) {
+    if (error === "not-allowed" || error === "service-not-allowed") return "마이크 권한이 필요합니다.";
+    if (error === "no-speech") return "말이 감지되지 않았어요.";
+    if (error === "network") return "음성 인식 네트워크 오류입니다.";
+    return "음성 인식에 실패했습니다.";
+  }
+
+  function listenContinuously(rec, handlers) {
+    let listening = true;
+    let active = false;
+    let ended = false;
+    let restartTimer;
+    let stopTimer;
+    let previous = "";
+    let finalText = "";
+    let draftText = "";
+    let transcript = "";
+
+    function updateTranscript() {
+      const next = [previous, finalText, draftText].filter(Boolean).join(" ");
+      if (next === transcript) return;
+      transcript = next;
+      handlers.onResult?.(transcript);
+    }
+
+    function finish(error) {
+      if (ended) return;
+      ended = true;
+      clearTimeout(restartTimer);
+      clearTimeout(stopTimer);
+      if (error) handlers.onError?.(error);
+      else handlers.onEnd?.();
+    }
+
+    function start() {
+      active = true;
+      try {
+        rec.start();
+      } catch {
+        active = false;
+        finish("음성 인식을 시작할 수 없습니다.");
       }
-      return { stop: function () {} };
+    }
+
+    rec.continuous = true;
+    rec.interimResults = true;
+    rec.onresult = ({ results }) => {
+      if (ended) return;
+      const final = [];
+      const draft = [];
+      for (const result of Array.from(results)) {
+        const text = result[0]?.transcript?.trim();
+        if (text) (result.isFinal ? final : draft).push(text);
+      }
+      const confirmed = final.join(" ");
+      // Keep the last draft if an update removes it without confirming any new words.
+      if (draft.length || confirmed !== finalText) draftText = draft.join(" ");
+      finalText = confirmed;
+      updateTranscript();
+    };
+
+    rec.onerror = ({ error }) => {
+      if (error !== "no-speech") finish(recognitionError(error));
+    };
+
+    rec.onend = () => {
+      active = false;
+      if (ended) return;
+      if (!listening) {
+        finish();
+        return;
+      }
+      // The next recognition session starts its result list at index zero.
+      previous = transcript;
+      finalText = "";
+      draftText = "";
+      restartTimer = setTimeout(start, 150);
+    };
+
+    start();
+    return {
+      stop() {
+        if (!listening || ended) return;
+        listening = false;
+        clearTimeout(restartTimer);
+        if (!active) {
+          finish();
+          return;
+        }
+        // The mic stops now. Give the engine time to return its last words.
+        stopTimer = setTimeout(finish, 4000);
+        try {
+          rec.stop();
+        } catch {
+          finish();
+        }
+      },
+    };
+  }
+
+  function listen(handlers = {}) {
+    if (!listenSupported()) {
+      handlers.onError?.("이 브라우저에서는 음성 인식을 지원하지 않습니다. Chrome/Edge를 권장합니다.");
+      return { stop() {} };
     }
     const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
     const rec = new Rec();
     const langMap = { us: "en-US", gb: "en-GB", au: "en-AU" };
     rec.lang = langMap[prefs.accent] || "en-US";
-    rec.interimResults = false;
     rec.maxAlternatives = 1;
+    if (handlers.continuous) return listenContinuously(rec, handlers);
+
     rec.continuous = false;
-
-    rec.onresult = function (ev) {
-      const text = (ev.results[0] && ev.results[0][0] && ev.results[0][0].transcript) || "";
-      if (handlers.onResult) handlers.onResult(text.trim());
-    };
-    rec.onerror = function (ev) {
-      let msg = "음성 인식에 실패했습니다.";
-      if (ev.error === "not-allowed") msg = "마이크 권한이 필요합니다.";
-      else if (ev.error === "no-speech") msg = "말이 감지되지 않았어요.";
-      else if (ev.error === "network") msg = "음성 인식 네트워크 오류입니다.";
-      if (handlers.onError) handlers.onError(msg);
-    };
-    rec.onend = function () {
-      if (handlers.onEnd) handlers.onEnd();
-    };
-
+    rec.interimResults = false;
+    rec.onresult = ({ results }) => handlers.onResult?.((results[0]?.[0]?.transcript || "").trim());
+    rec.onerror = ({ error }) => handlers.onError?.(recognitionError(error));
+    rec.onend = () => handlers.onEnd?.();
     try {
       rec.start();
-    } catch (e) {
-      if (handlers.onError) handlers.onError("음성 인식을 시작할 수 없습니다.");
+    } catch {
+      handlers.onError?.("음성 인식을 시작할 수 없습니다.");
     }
-
     return {
-      stop: function () {
-        try {
-          rec.stop();
-        } catch (e) {}
+      stop() {
+        try { rec.stop(); } catch {}
       },
     };
   }
