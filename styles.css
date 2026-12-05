@@ -2538,7 +2538,7 @@ dialog.avatar-picker {
 
 .avatar-option-preview {
   position: relative;
-  width: min(100%, 72px);
+  width: min(100%, 80px);
   aspect-ratio: 1;
   border: 2px solid transparent;
   border-radius: 50%;
