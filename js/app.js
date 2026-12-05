@@ -1162,7 +1162,7 @@
       </div>
 
       <button type="button" class="situation-btn guest-advice-entry" data-action="start-guest-advice" aria-labelledby="guest-advice-entry-title" aria-describedby="guest-advice-entry-note">
-        <span class="ico">${icon("mic")}</span>
+        <span class="ico" aria-hidden="true">${illustration("microphone")}</span>
         <span class="guest-advice-entry-copy">
           <span class="label" id="guest-advice-entry-title">손님 말로 답변 찾기</span>
           <span id="guest-advice-entry-note">손님에게 먼저 동의를 받아 주세요.</span>
@@ -2237,7 +2237,7 @@
     const summary = `${accentLabels[prefs.accent] || "미국"}식 · ${genderLabels[prefs.gender] || "여성"}`;
     return `<section class="voice-settings" aria-label="음성 설정">
       <button type="button" class="voice-toggle" data-action="toggle-voice-settings" aria-expanded="${state.voiceExpanded}" aria-controls="voice-options">
-        <span class="voice-icon">${icon("speaker")}</span>
+        <span class="voice-icon" aria-hidden="true">${illustration("speaker")}</span>
         <strong>음성 설정</strong>
         <span class="voice-summary">${summary}</span>
         ${icon("down")}

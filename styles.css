@@ -687,6 +687,7 @@ summary:focus-visible {
 }
 
 .voice-icon { width: 32px; height: 32px; }
+.voice-icon .app-illustration { width: 24px; height: 24px; }
 
 .voice-summary {
   margin-inline-start: auto;
