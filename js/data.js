@@ -1,10 +1,10 @@
 /* OOS content — draft, not professionally reviewed. Edit this file to change phrases. */
 window.OOS_DATA = (function () {
   const INDUSTRIES = [
-    { id: "cafe", label: "카페", icon: "☕️" },
-    { id: "convenience", label: "편의점", icon: "🏪" },
-    { id: "restaurant", label: "식당", icon: "🍽️" },
-    { id: "beauty", label: "뷰티숍", icon: "💄" },
+    { id: "cafe", label: "카페", icon: "cafe" },
+    { id: "convenience", label: "편의점", icon: "convenience" },
+    { id: "restaurant", label: "식당", icon: "restaurant" },
+    { id: "beauty", label: "뷰티숍", icon: "beauty" },
   ];
 
   function byIndustry(map) {
@@ -97,7 +97,7 @@ window.OOS_DATA = (function () {
       id: "common-clarify",
       afterRepeat: "s2",
       title: "되묻기·이해 확인",
-      icon: "👂",
+      icon: "listen",
       industries: ["all"],
       start: "s1",
       nodes: {
@@ -152,7 +152,7 @@ window.OOS_DATA = (function () {
     {
       id: "common-wait",
       title: "잠시 대기·담당자 확인",
-      icon: "⏳",
+      icon: "wait",
       industries: ["all"],
       start: "s1",
       nodes: {
@@ -224,7 +224,7 @@ window.OOS_DATA = (function () {
     {
       id: "common-payment",
       title: "결제 오류·다른 결제 수단",
-      icon: "💳",
+      icon: "payment",
       industries: ["all"],
       start: "s1",
       nodes: {
@@ -280,7 +280,7 @@ window.OOS_DATA = (function () {
     {
       id: "common-unavailable",
       title: "이용 불가·대안 제안",
-      icon: "🚫",
+      icon: "unavailable",
       industries: ["all"],
       start: "s1",
       nodes: {
@@ -354,7 +354,7 @@ window.OOS_DATA = (function () {
     {
       id: "common-refund",
       title: "취소·교환·환불 요청",
-      icon: "↩️",
+      icon: "refund",
       industries: ["all"],
       start: "s1",
       nodes: {
@@ -422,7 +422,7 @@ window.OOS_DATA = (function () {
     {
       id: "cafe-options",
       title: "음료 옵션 확인",
-      icon: "🥛",
+      icon: "milk",
       industries: ["cafe"],
       start: "s1",
       nodes: {
@@ -573,7 +573,7 @@ window.OOS_DATA = (function () {
     {
       id: "cafe-pickup",
       title: "음료 픽업·주문 번호 확인",
-      icon: "🔔",
+      icon: "bell",
       industries: ["cafe"],
       start: "s1",
       nodes: {
@@ -631,7 +631,7 @@ window.OOS_DATA = (function () {
     {
       id: "cafe-order-change",
       title: "주문 후 음료 변경",
-      icon: "🔄",
+      icon: "drinkSwap",
       industries: ["cafe"],
       start: "s1",
       nodes: {
@@ -688,7 +688,7 @@ window.OOS_DATA = (function () {
     {
       id: "cafe-reusable-cup",
       title: "개인 컵 사용 문의",
-      icon: "♻️",
+      icon: "reusableCup",
       industries: ["cafe"],
       start: "s1",
       nodes: {
@@ -741,7 +741,7 @@ window.OOS_DATA = (function () {
     {
       id: "cvs-location",
       title: "상품 위치 안내",
-      icon: "📍",
+      icon: "location",
       industries: ["convenience"],
       start: "s1",
       nodes: {
@@ -802,7 +802,7 @@ window.OOS_DATA = (function () {
     {
       id: "cvs-promo",
       title: "행사 적용 여부 확인",
-      icon: "🏷️",
+      icon: "priceTag",
       industries: ["convenience"],
       start: "s1",
       nodes: {
@@ -858,7 +858,7 @@ window.OOS_DATA = (function () {
     {
       id: "cvs-heat-food",
       title: "도시락 데우기·전자레인지",
-      icon: "🍱",
+      icon: "microwave",
       industries: ["convenience"],
       start: "s1",
       nodes: {
@@ -909,7 +909,7 @@ window.OOS_DATA = (function () {
     {
       id: "cvs-bag",
       title: "봉투 요청·봉투값 확인",
-      icon: "🛍️",
+      icon: "shoppingBag",
       industries: ["convenience"],
       start: "s1",
       nodes: {
@@ -990,7 +990,7 @@ window.OOS_DATA = (function () {
     {
       id: "cvs-transit-top-up",
       title: "교통카드 충전 요청",
-      icon: "🚇",
+      icon: "transit",
       industries: ["convenience"],
       start: "s1",
       nodes: {
@@ -1075,7 +1075,7 @@ window.OOS_DATA = (function () {
     {
       id: "rest-seating",
       title: "인원·좌석·대기 안내",
-      icon: "🪑",
+      icon: "chair",
       industries: ["restaurant"],
       start: "s1",
       nodes: {
@@ -1316,7 +1316,7 @@ window.OOS_DATA = (function () {
     {
       id: "rest-missing-dish",
       title: "주문한 메뉴가 안 나왔을 때",
-      icon: "🍲",
+      icon: "dish",
       industries: ["restaurant"],
       start: "s1",
       nodes: {
@@ -1501,7 +1501,7 @@ window.OOS_DATA = (function () {
     {
       id: "beauty-taxfree",
       title: "면세(Tax Free)·결제 확인",
-      icon: "🛂",
+      icon: "passport",
       industries: ["beauty"],
       start: "s1",
       nodes: {
@@ -1580,7 +1580,7 @@ window.OOS_DATA = (function () {
     {
       id: "beauty-tester",
       title: "테스터·샘플 요청 응대",
-      icon: "🧴",
+      icon: "tester",
       industries: ["beauty"],
       start: "s1",
       nodes: {
@@ -1653,7 +1653,7 @@ window.OOS_DATA = (function () {
     {
       id: "beauty-stock",
       title: "재고 문의·다른 지점 안내",
-      icon: "📦",
+      icon: "stock",
       industries: ["beauty"],
       start: "s1",
       nodes: {
@@ -1731,7 +1731,7 @@ window.OOS_DATA = (function () {
     {
       id: "beauty-promo",
       title: "1+1·행사·사은품 안내",
-      icon: "🎁",
+      icon: "gift",
       industries: ["beauty"],
       start: "s1",
       nodes: {
@@ -1777,7 +1777,7 @@ window.OOS_DATA = (function () {
     {
       id: "beauty-moisturizer",
       title: "피부 타입·보습 제품 추천",
-      icon: "💧",
+      icon: "moisture",
       industries: ["beauty"],
       start: "s1",
       nodes: {
@@ -1834,7 +1834,7 @@ window.OOS_DATA = (function () {
     {
       id: "beauty-shade-match",
       title: "파운데이션 색상 비교",
-      icon: "🎨",
+      icon: "shades",
       industries: ["beauty"],
       start: "s1",
       nodes: {
@@ -1870,7 +1870,7 @@ window.OOS_DATA = (function () {
     {
       id: "beauty-fragrance",
       title: "무향·향료 확인",
-      icon: "🌿",
+      icon: "fragrance",
       industries: ["beauty"],
       start: "s1",
       nodes: {
@@ -2242,7 +2242,7 @@ window.OOS_DATA = (function () {
     restaurant: {
       id: "rest-leftovers-and-split",
       title: "남은 음식 포장·따로 계산",
-      icon: "🥡",
+      icon: "mealAndBill",
       primary: ["rest-leftovers", "s_pack"],
       secondary: ["rest-split-bill", "s_how"],
       flag: "splitBill",

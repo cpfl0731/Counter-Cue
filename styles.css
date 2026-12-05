@@ -86,7 +86,6 @@ summary:focus-visible {
   outline-offset: 2px;
 }
 
-.nav-icon { font-size: 1.22rem; line-height: 1; }
 
 /* —— Layout —— */
 .page {
@@ -237,7 +236,6 @@ summary:focus-visible {
 
 .nav-item:active { transform: scale(0.96); }
 
-.nav-icon { font-size: 1.22rem; line-height: 1; }
 
 /* —— Buttons —— */
 .btn {
@@ -405,8 +403,14 @@ summary:focus-visible {
   flex-shrink: 0;
 }
 
-.situation-art { width: 30px; height: 30px; }
-.favorite-situation-icon .situation-art { width: 24px; height: 24px; }
+.app-illustration { display: block; width: 30px; height: 30px; flex: none; }
+.industry-btn .app-illustration, .popup-tile .app-illustration { width: 36px; height: 36px; }
+.favorite-situation-icon .app-illustration,
+.favorite-heading h2 .app-illustration,
+.favorite-all-title .app-illustration,
+.nav-icon .app-illustration,
+.custom-mode-row .app-illustration { width: 24px; height: 24px; }
+.chev .ui-icon { display: block; width: 16px; height: 16px; }
 
 .situation-list .situation-btn:nth-child(3n+1) .ico { background: #fff3e6; }
 .situation-list .situation-btn:nth-child(3n+2) .ico { background: #e8f3ea; }
@@ -521,6 +525,7 @@ summary:focus-visible {
   white-space: nowrap;
 }
 
+.industry-chip .app-illustration { width: 18px; height: 18px; }
 .industry-chip:active { transform: scale(0.97); }
 .industry-chip:focus-visible { outline-color: var(--daily-fg); }
 
@@ -861,12 +866,6 @@ summary:focus-visible {
   border-radius: 11px;
   background: var(--bg-card);
   flex: none;
-}
-
-.practice-emoji {
-  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
-  font-size: 1.5rem;
-  line-height: 1;
 }
 
 .mode-copy { display: grid; gap: 3px; min-width: 0; text-align: center; }
@@ -1505,7 +1504,6 @@ summary:focus-visible {
 .guest-recent-panel[open] > summary > .ui-icon { transform: rotate(180deg); }
 .guest-recent-panel { margin-top: 18px; }
 .guest-recent-panel > summary .ico { background: var(--practice-voice-bg); color: var(--accent-dark); }
-.guest-recent-panel > summary .ico .ui-icon { width: 20px; height: 20px; }
 .guest-recent-panel > .situation-list,
 .guest-recent-panel > .page-sub { margin-top: 8px; }
 .guest-recent-item {
@@ -1925,8 +1923,6 @@ summary:focus-visible {
   font-weight: 800;
 }
 
-.favorite-heading h2 .ui-icon,
-.favorite-all-title .ui-icon { color: #b47820; fill: #e6a63f; stroke: #e6a63f; }
 .favorite-heading > span { color: var(--text-muted); font-size: 0.72rem; font-weight: 600; }
 .favorite-group + .favorite-group { margin-top: 15px; }
 
@@ -1980,7 +1976,6 @@ summary:focus-visible {
 }
 
 .favorite-all-title { display: flex; align-items: center; gap: 8px; }
-.favorite-all-title .ui-icon { width: 23px; height: 23px; }
 
 .favorite-situation-list { margin-top: 16px; }
 
@@ -2812,10 +2807,6 @@ body:has(.history-undo) > #oos-toast { bottom: calc(var(--nav-h) + var(--safe-b)
 
 .flow-page .choice-btn {
   background: var(--bg-card);
-}
-
-.bottom-nav .nav-item .nav-icon {
-  filter: saturate(0.9);
 }
 
 .nav-item.active .nav-icon {

@@ -665,7 +665,7 @@ window.OOS_PRACTICE = (function () {
       .map((s) => ({
         id: s.id,
         title: s.title,
-        icon: s.icon || "💬",
+        icon: s.icon || "conversation",
         industryId: industryId,
       }));
   }

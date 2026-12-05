@@ -1,5 +1,6 @@
 (function () {
   const D = window.OOS_DATA;
+  const illustration = window.COUNTER_CUE_ICONS?.illustration || (() => icon("comment"));
   const Store = window.OOS_STORE;
   const Account = window.COUNTER_CUE_ACCOUNT;
   const NICKNAME_LIMIT = 20;
@@ -53,21 +54,6 @@
   function icon(name) {
     return `<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name]}</svg>`;
   }
-
-  const situationArtwork = {
-    takeawayCup: '<path d="M7 7h18l-2.3 19.5a1.7 1.7 0 0 1-1.7 1.5H11a1.7 1.7 0 0 1-1.7-1.5Z" fill="#fff8e9" stroke="#a57b5b"/><path d="M7.8 13h16.4l-1 8H8.8Z" fill="#c98a57"/><path d="M10 7V5a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v2" fill="#447e68"/><rect x="5.5" y="6" width="21" height="4" rx="1.6" fill="#447e68"/><circle cx="16" cy="17" r="1.8" fill="#fff3d6"/>',
-    billClipboard: '<rect x="5.5" y="5" width="21" height="24" rx="3.5" fill="#8e583b"/><path d="M9 8h14v16l-2 2-2.5-1.4L16 26l-2.5-1.4L11 26l-2-2Z" fill="#fffdf5"/><rect x="11" y="3.5" width="10" height="5.5" rx="1.8" fill="#d9a578"/><path d="M12 13h8m-8 4h8m-8 4h5" stroke="#846951" stroke-width="1.5" stroke-linecap="round"/>',
-    orderNotes: '<rect x="5" y="4" width="20" height="25" rx="3.3" fill="#fffdf5" stroke="#aa8b68" stroke-width="1.2"/><path d="M10 10h10m-10 5h10m-10 5h8m-8 5h5" stroke="#aa8b68" stroke-width="1.5" stroke-linecap="round"/><path d="m19 21 7.9-10a1.8 1.8 0 0 1 2.8 2.2l-7.9 10-3.3 1.4Z" fill="#da9453" stroke="#805b42" stroke-linejoin="round"/>',
-    leftoverBag: '<path d="M7 12V6a2 2 0 0 1 2-2h3a1.5 1.5 0 0 1 1.5 1.5V9h5V5.5A1.5 1.5 0 0 1 20 4h3a2 2 0 0 1 2 2v6l2 11.7a4 4 0 0 1-4 4.7H9a4 4 0 0 1-4-4.7Z" fill="#fffdf8" stroke="#a2b5ad" stroke-width="1.2" stroke-linejoin="round"/><rect x="9" y="16" width="14" height="9" rx="2.3" fill="#dfb788"/><path d="M8.5 17a1.5 1.5 0 0 1 1.5-1.5h12a1.5 1.5 0 0 1 1.5 1.5v2h-15Z" fill="#f2d7b2" stroke="#b68c64" stroke-width=".8"/><path d="m8 12 2 2m14-2-2 2M8 24l2 2m14-2-2 2" stroke="#d0ded5" stroke-width="1.1" stroke-linecap="round"/>',
-    beautyDisplay: '<rect x="3.5" y="13" width="8.5" height="7" rx="1.5" fill="#e7a3ad"/><path d="M4.2 13h7.1v2H4.2Z" fill="#bd637e"/><rect x="14" y="10" width="6.5" height="10" rx="1.5" fill="#9990ca"/><path d="M16 10V6h5m-5 2h4" stroke="#675b9d" stroke-width="1.6" stroke-linecap="round"/><path d="M24 13v-5l3-2h1v7Z" fill="#cd5975"/><rect x="23" y="12" width="6" height="8" rx="1" fill="#edb783"/><rect x="2" y="20" width="28" height="3" rx="1.5" fill="#946a56"/><path d="M5.5 23h21v4a1 1 0 0 1-1 1h-19a1 1 0 0 1-1-1Z" fill="#d6a685"/><path d="M13 25h6" stroke="#946a56" stroke-width="1.2" stroke-linecap="round"/>',
-  };
-
-  function situationIcon(value) {
-    return Object.hasOwn(situationArtwork, value)
-      ? '<svg class="situation-art" viewBox="0 0 32 32" aria-hidden="true">' + situationArtwork[value] + '</svg>'
-      : esc(value || "💬");
-  }
-
 
   const state = {
     tab: "work",
@@ -170,7 +156,7 @@
         ${D.INDUSTRIES.map(
           (i) =>
             `<button type="button" class="popup-tile ${current === i.id ? "is-current" : ""}" data-industry="${i.id}">
-              <span class="ico" aria-hidden="true">${i.icon}</span>
+              <span class="ico" aria-hidden="true">${illustration(i.icon)}</span>
               <span class="label">${i.label}</span>
             </button>`
         ).join("")}
@@ -995,10 +981,10 @@
     )
       return "";
     const items = [
-      { id: "work", label: "응대", icon: "💼" },
-      { id: "phrases", label: "즐겨찾기", icon: "⭐" },
-      { id: "practice", label: "연습", icon: "🎯" },
-      { id: "settings", label: "설정", icon: "⚙️" },
+      { id: "work", label: "응대", icon: "workTab" },
+      { id: "phrases", label: "즐겨찾기", icon: "favoritesTab" },
+      { id: "practice", label: "연습", icon: "practiceTab" },
+      { id: "settings", label: "설정", icon: "settingsTab" },
     ];
     return (
       `<nav class="bottom-nav" aria-label="하단 메뉴">` +
@@ -1006,7 +992,7 @@
         .map(
           (it) =>
             `<button type="button" class="nav-item ${state.tab === it.id ? "active" : ""}" data-tab="${it.id}" ${state.tab === it.id ? 'aria-current="page"' : ""}>
-          <span class="nav-icon" aria-hidden="true">${it.icon}</span>
+          <span class="nav-icon" aria-hidden="true">${illustration(it.icon)}</span>
           <span>${it.label}</span>
         </button>`
         )
@@ -1138,7 +1124,7 @@
         ${D.INDUSTRIES.map(
           (i) =>
             `<button type="button" class="industry-btn" data-industry="${i.id}">
-              <span class="ico" aria-hidden="true">${i.icon}</span>
+              <span class="ico" aria-hidden="true">${illustration(i.icon)}</span>
               <span>${i.label}</span>
             </button>`
         ).join("")}
@@ -1158,9 +1144,9 @@
 
     function sitBtn(s) {
       return `<button type="button" class="situation-btn" data-situation="${s.id}">
-        <span class="ico" aria-hidden="true">${situationIcon(s.icon)}</span>
+        <span class="ico" aria-hidden="true">${illustration(s.icon)}</span>
         <span class="label">${esc(s.title)}</span>
-        <span class="chev" aria-hidden="true">›</span>
+        <span class="chev" aria-hidden="true">${icon("chevron")}</span>
       </button>`;
     }
 
@@ -1171,7 +1157,7 @@
           <p class="page-sub tight">지금 어떤 상황이에요?</p>
         </div>
         <button type="button" class="industry-chip" data-action="open-industry-popup" aria-label="업종 변경">
-          ${ind ? ind.icon + " " + ind.label : "업종"} · 변경
+          ${ind ? illustration(ind.icon) : ""}<span>${ind ? esc(ind.label) : "업종"} · 변경</span>
         </button>
       </div>
 
@@ -1340,7 +1326,7 @@
         ${canCheckManager ? `<button type="button" class="flow-manager" data-action="goto-manager">${icon("comment")} 담당자 확인</button>` : ""}
       </div>
       <div class="phrase-card">
-        <div class="phrase-context">${esc(category)}${isLastExpression ? ' · <span aria-hidden="true">✓</span> 마지막 표현' : step ? ` · ${step}/${steps.size}` : ""}</div>
+        <div class="phrase-context">${esc(category)}${isLastExpression ? (" · " + icon("check") + " 마지막 표현") : step ? ` · ${step}/${steps.size}` : ""}</div>
         <p class="phrase-en">${formatEn(phrase.en)}</p>
         <p class="phrase-ko">${esc(phrase.ko)}</p>
         <div class="phrase-card-actions">
@@ -1429,7 +1415,7 @@
   }
 
   function favoriteSituationIcon(group) {
-    return `<span class="favorite-situation-icon" aria-hidden="true">${group.icon ? situationIcon(group.icon) : icon("star")}</span>`;
+    return `<span class="favorite-situation-icon" aria-hidden="true">${group.icon ? illustration(group.icon) : icon("star")}</span>`;
   }
 
   function cueMascotHtml(className, size, label = "") {
@@ -1531,7 +1517,7 @@
   function renderFavoriteSituations(groups) {
     return `<div class="page favorites-page">
       <button type="button" class="back-link" data-action="favorites-back">${icon("back")} 즐겨찾기</button>
-      <h1 class="page-title favorite-all-title" tabindex="-1">${icon("star")} <span>즐겨찾기 전체 보기</span></h1>
+      <h1 class="page-title favorite-all-title" tabindex="-1">${illustration("favoritesTab")} <span>즐겨찾기 전체 보기</span></h1>
       <div class="favorite-situation-list">
         ${groups.length ? groups.map((group) => `
           <button type="button" class="list-item favorite-situation-row" data-favorite-tone="${group.tone}" data-action="open-favorite-situation" data-favorite-situation="${esc(group.key)}">
@@ -1634,7 +1620,7 @@
         ).join("")}
       </div>
       <div class="favorite-heading">
-        <h2>${icon("star")} 저장한 표현</h2>
+        <h2>${illustration("favoritesTab")} 저장한 표현</h2>
         <span>총 ${favs.length}개</span>
       </div>
       ${swipeTip("favorites", data.swipeTipsSeen.favorites, favs.length > 0)}
@@ -1764,7 +1750,7 @@
     const textMode = mode === "text";
     const selected = custom && state.custom.mode === mode;
     return `<button type="button" class="practice-mode-tile mode-${mode} ${selected ? "is-on" : ""}" data-action="${custom ? "custom" : "practice"}-mode-${mode}" ${custom ? `aria-pressed="${selected}"` : ""}>
-      <span class="ico practice-emoji" aria-hidden="true">${textMode ? "⌨️" : "🎙️"}</span>
+      <span class="ico" aria-hidden="true">${illustration(textMode ? "keyboard" : "microphone")}</span>
       <span class="mode-copy">
         <span class="label" lang="en">${textMode ? "Text" : "Voice"}</span>
         ${custom ? "" : `<span class="tile-hint">${textMode ? "글로 답하기" : "말로 답하기"}</span>`}
@@ -1780,13 +1766,14 @@
     const industry = D.getIndustry(seed.industryId);
     const situation = D.getSituation(seed.situationId);
     const title = D.guestPracticeTitle(seed);
+    const combination = D.getGuestPracticeCombination(seed.industryId, seed.options || {});
     const summary = [showIndustry ? industry.label : "", D.guestPracticeOptionsLabel(seed)].filter(Boolean).join(" · ");
     const key = esc(Store.guestPracticeKey(seed));
     const launch = `<button type="button" class="situation-btn" data-action="practice-recent-guest" data-history-key="${key}"
       aria-label="${esc([title, summary, "연습하기"].filter(Boolean).join(" · "))}" aria-keyshortcuts="Delete">
-      <span class="ico" aria-hidden="true">${situation.icon}</span>
+      <span class="ico" aria-hidden="true">${illustration(combination?.icon || situation.icon)}</span>
       <span class="guest-practice-item"><strong class="label">${esc(title)}</strong>${summary ? `<small>${esc(summary)}</small>` : ""}</span>
-      <span class="chev" aria-hidden="true">›</span>
+      <span class="chev" aria-hidden="true">${icon("chevron")}</span>
     </button>`;
     const front = recent ? `<div class="guest-recent-item">
       ${launch}
@@ -1812,7 +1799,7 @@
       ${items ? "" : tip}
       <details class="guest-recent-panel" ${state.recentGuestPracticeOpen ? "open" : ""}>
         <summary class="situation-btn">
-          <span class="ico" aria-hidden="true">${icon("ear")}</span>
+          <span class="ico" aria-hidden="true">${illustration("listen")}</span>
           <strong class="label">최근 응대</strong>
           <small>${recent.length}개</small>
           ${icon("down")}
@@ -1829,7 +1816,7 @@
       if (!matches.length) return "";
       return `<details class="guest-practice-group" ${state.guestPracticeIndustry === industry.id ? "open" : ""}>
         <summary class="situation-btn">
-          <span class="ico guest-practice-industry guest-practice-industry-${industry.id}" aria-hidden="true">${industry.icon}</span>
+          <span class="ico guest-practice-industry guest-practice-industry-${industry.id}" aria-hidden="true">${illustration(industry.icon)}</span>
           <strong class="label">${esc(industry.label)}</strong>
           <small>${matches.length}개</small>
           ${icon("down")}
@@ -1863,7 +1850,7 @@
         voiceAction: voiceDraft ? "voice-answer" : "",
       }) : "";
       return `<div class="page practice-session-page">
-        <button type="button" class="back-link" data-action="practice-exit">← 나가기</button>
+        <button type="button" class="back-link" data-action="practice-exit">${icon("back")} 나가기</button>
         <div class="flow-top">
           <h1 class="page-title" style="margin:0">${esc(s.scenario.title)}</h1>
           <span class="step-pill">${isVoice ? "말로 답하기" : "글로 답하기"}</span>
@@ -1929,7 +1916,7 @@
           ${icon("chevron")}
         </button>
         <button type="button" class="custom-entry guest-history-entry" data-action="open-guest-practice-history">
-          <span class="custom-entry-icon practice-emoji" aria-hidden="true">🔖</span>
+          <span class="custom-entry-icon" aria-hidden="true">${illustration("bookmark")}</span>
           <span class="custom-entry-copy">
             <strong>응대에서 만난 상황</strong>
             <span>저장한 상황 ${guestPractice.length}개${recentGuestPractice.length ? ` · 최근 응대 ${recentGuestPractice.length}개` : ""}</span>
@@ -1946,14 +1933,14 @@
 
     if (!state.practiceIndustry) {
       return `<div class="page">
-        <button type="button" class="back-link" data-action="practice-mode-back">← 방식 변경</button>
+        <button type="button" class="back-link" data-action="practice-mode-back">${icon("back")} 방식 변경</button>
         <h1 class="page-title">업종 선택</h1>
         <p class="page-sub tight">${state.practiceMode === "voice" ? "Voice" : "Text"} · 연습할 업종을 고르세요</p>
         <div class="industry-grid">
           ${D.INDUSTRIES.map(
             (i) =>
               `<button type="button" class="industry-btn" data-practice-industry="${i.id}">
-                <span class="ico" aria-hidden="true">${i.icon}</span>
+                <span class="ico" aria-hidden="true">${illustration(i.icon)}</span>
                 <span>${i.label}</span>
               </button>`
           ).join("")}
@@ -1967,14 +1954,14 @@
 
     function practiceSituationButton(situation) {
       return `<button type="button" class="situation-btn" data-practice-start="${esc(situation.id)}" ${state.practiceLaunch ? "disabled" : ""}>
-        <span class="ico" aria-hidden="true">${situationIcon(situation.icon)}</span>
+        <span class="ico" aria-hidden="true">${illustration(situation.icon)}</span>
         <span class="label">${esc(situation.title)}</span>
-        <span class="chev" aria-hidden="true">›</span>
+        <span class="chev" aria-hidden="true">${icon("chevron")}</span>
       </button>`;
     }
 
     return `<div class="page">
-      <button type="button" class="back-link" data-action="practice-industry-back">← 업종 변경</button>
+      <button type="button" class="back-link" data-action="practice-industry-back">${icon("back")} 업종 변경</button>
       <h1 class="page-title">상황 선택</h1>
       <p class="page-sub tight">${ind ? ind.label : ""} · ${state.practiceMode === "voice" ? "Voice" : "Text"}</p>
       ${state.practiceLaunch ? `<p class="hint-inline" role="status">손님의 첫 대사를 만들고 있어요…</p>` : ""}
@@ -2185,7 +2172,7 @@
         </div>`;
     }
     return `<div class="page account-page">
-      <button type="button" class="back-link" data-action="account-back">← 설정</button>
+      <button type="button" class="back-link" data-action="account-back">${icon("back")} 설정</button>
       <h1 class="page-title">프로필 · 계정 관리</h1>
       ${user ? "" : `<div class="account-intro">
         <span class="settings-profile-avatar account-intro-avatar" aria-hidden="true">${icon("profile")}</span>
@@ -2199,16 +2186,16 @@
 
   function renderInquiry() {
     return `<div class="page">
-      <button type="button" class="back-link" data-action="inquiry-back">← 설정</button>
+      <button type="button" class="back-link" data-action="inquiry-back">${icon("back")} 설정</button>
       <h1 class="page-title">문의하기</h1>
       <div class="settings-list settings-list-compact" style="margin-top:12px">
         <button type="button" class="settings-row settings-row-compact settings-row-btn" data-action="open-direct-inquiry">
           <div class="label">1:1 문의</div>
-          <span class="chev">›</span>
+          <span class="chev" aria-hidden="true">${icon("chevron")}</span>
         </button>
         <button type="button" class="settings-row settings-row-compact settings-row-btn" data-action="open-report" data-report-source="inquiry">
           <div class="label">오류 신고</div>
-          <span class="chev">›</span>
+          <span class="chev" aria-hidden="true">${icon("chevron")}</span>
         </button>
       </div>
     </div>`;
@@ -2216,7 +2203,7 @@
 
   function renderDirectInquiry() {
     return `<main class="page direct-inquiry" aria-labelledby="direct-inquiry-title">
-      <button type="button" class="back-link" data-action="direct-inquiry-back">← 문의하기</button>
+      <button type="button" class="back-link" data-action="direct-inquiry-back">${icon("back")} 문의하기</button>
       <h1 class="page-title" id="direct-inquiry-title" tabindex="-1">1:1 문의</h1>
       <form id="direct-inquiry-form">
         <div class="direct-inquiry-fields">
@@ -2279,11 +2266,11 @@
       <div class="settings-list settings-list-compact" style="margin-top:20px">
         <button type="button" class="settings-row settings-row-compact settings-row-btn" data-action="open-inquiry">
           <div class="label">문의하기</div>
-          <span class="chev">›</span>
+          <span class="chev" aria-hidden="true">${icon("chevron")}</span>
         </button>
         <button type="button" class="settings-row settings-row-compact settings-row-btn" data-action="clear-data">
           <div class="label">저장 기록 초기화</div>
-          <span class="chev">›</span>
+          <span class="chev" aria-hidden="true">${icon("chevron")}</span>
         </button>
       </div>
       <ul class="notice settings-notice" aria-label="이용 안내">
@@ -2447,7 +2434,7 @@
         voiceAction: voiceDraft ? "custom-voice" : "",
       }) : "";
       return `<div class="page practice-session-page">
-        <button type="button" class="back-link" data-action="custom-exit">‹ 연습</button>
+        <button type="button" class="back-link" data-action="custom-exit">${icon("back")} 연습</button>
         <h1 class="page-title">내 상황으로 연습</h1>
         ${c.sceneKo ? `<p class="card-when">${esc(c.sceneKo)}</p>` : ""}
         <div class="chat-log" id="chat-log">
@@ -2534,7 +2521,7 @@
 
   function renderReportPage() {
     return `<main class="page report-page" aria-labelledby="report-title">
-      <button type="button" class="back-link" data-action="report-close">← 문의하기</button>
+      <button type="button" class="back-link" data-action="report-close">${icon("back")} 문의하기</button>
       <h1 class="page-title" id="report-title" tabindex="-1">오류 신고</h1>
       ${renderReportForm(state.report)}
     </main>`;
