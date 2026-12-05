@@ -345,6 +345,23 @@ window.OOS_STORE = (function () {
     });
   }
 
+  function profileAvatarKey(uid) {
+    return uid ? "countercue.avatar.account." + uid : "countercue.avatar.guest";
+  }
+
+  function getProfileAvatar(uid) {
+    try {
+      return localStorage.getItem(profileAvatarKey(uid)) || "";
+    } catch {
+      return "";
+    }
+  }
+
+  function setProfileAvatar(uid, avatarId) {
+    localStorage.setItem(profileAvatarKey(uid), avatarId);
+  }
+
+
   function getAccount() {
     return read().account;
   }
@@ -372,6 +389,8 @@ window.OOS_STORE = (function () {
     phraseKey,
     getVoicePrefs,
     setVoicePrefs,
+    getProfileAvatar,
+    setProfileAvatar,
     getDisplayName,
     setDisplayName,
     addReport,

@@ -2476,36 +2476,105 @@ summary:focus-visible {
 .account-profile-form { margin: 14px 0; padding: 16px; }
 .account-avatar-edit { position: relative; margin: 0 auto 14px; }
 
-.account-avatar-badge, .account-avatar-veil {
-  position: absolute;
-  display: grid;
-  place-items: center;
+.account-intro .account-avatar-edit { margin-bottom: 0; }
+
+.avatar-art {
+  display: block;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
   border-radius: 50%;
-  color: #fff;
-  pointer-events: none;
-  transition: opacity 130ms ease;
+  background: var(--accent-soft);
+}
+
+.avatar-art img {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 111%;
+  max-width: none;
+  height: auto;
+  transform: translate(-50%, -50%);
 }
 
 .account-avatar-badge {
+  position: absolute;
+  display: grid;
+  place-items: center;
   right: -2px;
   bottom: -2px;
   width: 25px;
   height: 25px;
   border: 2px solid var(--bg-card);
+  border-radius: 50%;
+  color: #fff;
   background: var(--accent-dark);
+  pointer-events: none;
 }
 
 .account-avatar-badge .ui-icon { width: 13px; height: 13px; }
 
-.account-avatar-veil {
-  inset: 0;
-  background: rgba(45, 48, 46, 0.62);
-  opacity: 0;
+dialog.avatar-picker {
+  width: min(calc(100% - 24px), 360px);
+  max-height: calc(100% - 24px);
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  color: var(--text);
+  overflow: auto;
 }
 
-.account-avatar-veil .ui-icon { width: 28px; height: 28px; }
-.account-avatar-edit:is(:active, .is-previewing) .account-avatar-veil { opacity: 1; }
-.account-avatar-edit:is(:active, .is-previewing) .account-avatar-badge { opacity: 0; }
+.avatar-picker::backdrop { background: rgb(39 34 27 / 45%); }
+.avatar-picker h2 { margin-bottom: 14px; font-size: 1.16rem; }
+.avatar-picker-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 8px; }
+
+.avatar-option {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 5px;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.avatar-option-preview {
+  position: relative;
+  width: min(100%, 72px);
+  aspect-ratio: 1;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  padding: 2px;
+}
+
+.avatar-option input:checked + .avatar-option-preview { border-color: var(--accent-dark); }
+.avatar-option input:focus-visible + .avatar-option-preview {
+  outline: 2px solid var(--accent-dark);
+  outline-offset: 2px;
+}
+.avatar-option-label { font-size: .74rem; line-height: 1.25; text-align: center; word-break: keep-all; }
+.avatar-option input:checked ~ .avatar-option-label { color: var(--accent-dark); font-weight: 800; }
+
+.avatar-option-check {
+  position: absolute;
+  right: -2px;
+  bottom: -1px;
+  display: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--bg-card);
+  border-radius: 50%;
+  color: #fff;
+  background: var(--accent-dark);
+}
+
+.avatar-option-check .ui-icon { width: 12px; height: 12px; }
+.avatar-option input:checked + .avatar-option-preview .avatar-option-check { display: grid; }
+.avatar-picker-error { font-size: .82rem; color: var(--danger); }
+.avatar-picker-error:not(:empty) { margin-top: 8px; }
+.avatar-picker .btn-row .btn { min-height: 44px; }
+
 
 .account-field-label { font-size: 1.06rem; font-weight: 750; }
 .nickname-error { color: var(--danger); font-size: .86rem; }

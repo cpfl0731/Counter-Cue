@@ -96,7 +96,6 @@
   const tabLocationFields = ["view", "situationId", "nodeId", "history", "slots", "flowIndustry", "fromPhrases", "flowReturn"];
   const defaultTabLocation = Object.fromEntries(tabLocationFields.map((key) => [key, state[key]]));
   let toastTimer = null;
-  let avatarEditTimer = null;
   let historyUndoTimer = null;
   const historyUndoRecords = [];
   let practiceListenAttempt = null;
@@ -1982,6 +1981,7 @@
     const uid = Account.user?.uid ?? null;
     if (accountForm.uid !== uid) {
       accountForm.uid = uid;
+      closeAvatarPicker();
       accountForm.nicknameError = "";
       accountForm.draft = null;
       accountForm.error = "";
@@ -2086,6 +2086,109 @@
     return Account.status === "loading" ? "계정 확인 중…" : "Guest";
   }
 
+
+  const PROFILE_AVATARS = [
+    ["cue", "Cue"],
+    ["cafe-woman", "카페 · 여성"],
+    ["cafe-man", "카페 · 남성"],
+    ["restaurant-woman", "요식업 · 여성"],
+    ["restaurant-man", "요식업 · 남성"],
+    ["convenience-woman", "편의점 · 여성"],
+    ["convenience-man", "편의점 · 남성"],
+    ["beauty-woman", "뷰티숍 · 여성"],
+    ["beauty-man", "뷰티숍 · 남성"],
+  ];
+
+  function currentProfileAvatar(uid = Account.user?.uid) {
+    const stored = Store.getProfileAvatar(uid);
+    return PROFILE_AVATARS.some(([id]) => id === stored) ? stored : "";
+  }
+
+  function renderAvatarArt(avatarId) {
+    return avatarId
+      ? `<span class="avatar-art" aria-hidden="true"><img src="assets/avatars/${avatarId}.jpg" width="320" height="320" alt=""></span>`
+      : illustration("profile");
+  }
+
+  function renderAvatarEditButton(avatarId) {
+    return `<button type="button" class="settings-profile-avatar account-intro-avatar account-avatar-edit"
+      data-action="choose-avatar" aria-label="프로필 아바타 변경" aria-haspopup="dialog">
+      ${renderAvatarArt(avatarId)}
+      <span class="account-avatar-badge" aria-hidden="true">${icon("pencil")}</span>
+    </button>`;
+  }
+
+  function closeAvatarPicker() {
+    const dialog = document.getElementById("avatar-picker");
+    dialog?.close();
+    dialog?.remove();
+  }
+
+  function showAvatarPicker() {
+    if (document.querySelector("#avatar-picker[open]")) return;
+    closeAvatarPicker();
+    const uid = Account.user?.uid;
+    const current = currentProfileAvatar(uid);
+    const dialog = document.createElement("dialog");
+    dialog.id = "avatar-picker";
+    dialog.className = "popup-card avatar-picker";
+    dialog.setAttribute("aria-labelledby", "avatar-picker-title");
+    dialog.innerHTML = `<h2 id="avatar-picker-title">프로필 아바타</h2>
+      <form>
+        <div class="avatar-picker-grid" role="radiogroup" aria-labelledby="avatar-picker-title">
+          ${PROFILE_AVATARS.map(([id, label]) => `
+            <label class="avatar-option">
+              <input class="visually-hidden" type="radio" name="avatar" value="${id}" ${id === current ? "checked" : ""}>
+              <span class="avatar-option-preview">
+                ${renderAvatarArt(id)}
+                <span class="avatar-option-check" aria-hidden="true">${icon("check")}</span>
+              </span>
+              <span class="avatar-option-label">${label}</span>
+            </label>`).join("")}
+        </div>
+        <p class="avatar-picker-error" role="alert"></p>
+        <div class="btn-row">
+          <button type="button" class="btn btn-secondary" data-avatar-cancel>취소</button>
+          <button type="submit" class="btn btn-primary" disabled>저장</button>
+        </div>
+      </form>`;
+    const form = dialog.querySelector("form");
+    const save = form.querySelector('[type="submit"]');
+    const error = dialog.querySelector(".avatar-picker-error");
+    form.addEventListener("change", () => {
+      save.disabled = !form.elements.avatar.value || form.elements.avatar.value === current;
+      error.textContent = "";
+    });
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const selected = form.elements.avatar.value;
+      if (selected === current || !PROFILE_AVATARS.some(([id]) => id === selected)) return;
+      if (Account.user?.uid !== uid) {
+        closeAvatarPicker();
+        return;
+      }
+      try {
+        Store.setProfileAvatar(uid, selected);
+      } catch {
+        error.textContent = "아바타를 저장하지 못했어요. 다시 시도해 주세요.";
+        return;
+      }
+      closeAvatarPicker();
+      refreshAccountScreen();
+      toast("아바타를 저장했어요.");
+    });
+    dialog.querySelector("[data-avatar-cancel]").onclick = closeAvatarPicker;
+    dialog.addEventListener("close", () => {
+      dialog.remove();
+      if (!document.querySelector("#avatar-picker[open]")) {
+        appEl.querySelector('[data-action="choose-avatar"]')?.focus({ preventScroll: true });
+      }
+    }, { once: true });
+    document.body.append(dialog);
+    dialog.showModal();
+    (form.querySelector("input:checked") || form.querySelector("input"))?.focus();
+  }
+
   function showAccountActions() {
     if (!Account.user || accountForm.busy || document.getElementById("account-actions")) return;
     const dialog = document.createElement("dialog");
@@ -2121,12 +2224,7 @@
   function renderSignedInAccount(user, busy) {
     const value = accountForm.draft ?? user.displayName ?? "";
     return `<form id="account-profile-form" class="account-profile-form">
-      <button type="button" class="settings-profile-avatar account-intro-avatar account-avatar-edit"
-        data-action="preview-avatar-edit" aria-label="프로필 아이콘 변경, 업데이트 예정">
-        ${illustration("profile")}
-        <span class="account-avatar-badge" aria-hidden="true">${icon("pencil")}</span>
-        <span class="account-avatar-veil" aria-hidden="true">${icon("pencil")}</span>
-      </button>
+      ${renderAvatarEditButton(currentProfileAvatar(user.uid))}
       <label class="account-field-label" for="account-nickname">닉네임</label>
       <div class="nickname-controls">
         <input id="account-nickname" name="nickname" autocomplete="nickname" value="${esc(value)}"
@@ -2174,12 +2272,12 @@
       <button type="button" class="back-link" data-action="account-back">${icon("back")} 설정</button>
       <h1 class="page-title">프로필 · 계정 관리</h1>
       ${user ? "" : `<div class="account-intro">
-        <span class="settings-profile-avatar account-intro-avatar" aria-hidden="true">${illustration("profile")}</span>
+        ${renderAvatarEditButton(currentProfileAvatar())}
         <h2 class="account-intro-name">${esc(accountDisplayName())}</h2>
       </div>`}
       ${content}
       ${accountForm.error ? `<p class="account-error" role="alert">${esc(accountForm.error)}</p>` : ""}
-      <p class="account-local-note">즐겨찾기와 연습 기록은 이 기기에 저장돼요.</p>
+      <p class="account-local-note">아바타, 즐겨찾기, 연습 기록은 이 기기에 저장돼요.</p>
     </div>`;
   }
 
@@ -2255,7 +2353,7 @@
     return `<div class="page tab-home settings-home">
       <h1 class="page-title">설정</h1>
       <button type="button" class="settings-profile" data-action="open-account">
-        <span class="settings-profile-avatar" aria-hidden="true">${illustration("profile")}</span>
+        <span class="settings-profile-avatar" aria-hidden="true">${renderAvatarArt(currentProfileAvatar())}</span>
         <span class="settings-profile-name">${esc(name)}</span>
         <span class="settings-profile-link">계정 관리 ${icon("chevron")}</span>
       </button>
@@ -3224,12 +3322,7 @@
         appEl.querySelector('[data-report-type][aria-pressed="true"]')?.focus();
       },
       "report-submit": () => submitReport(),
-      "preview-avatar-edit": (button) => {
-        button.classList.add("is-previewing");
-        clearTimeout(avatarEditTimer);
-        avatarEditTimer = setTimeout(() => button.classList.remove("is-previewing"), 550);
-        toast("업데이트 예정");
-      },
+      "choose-avatar": () => showAvatarPicker(),
       "show-update-planned": () => toast("업데이트 예정"),
       "clear-data": () => {
         showConfirm({
