@@ -606,7 +606,7 @@ summary:focus-visible {
   flex-shrink: 0;
 }
 
-.settings-profile-avatar > .ui-icon { width: 32px; height: 32px; }
+.settings-profile-avatar > .app-illustration { width: 32px; height: 32px; }
 
 .settings-profile-name {
   flex: 1;
@@ -2471,7 +2471,7 @@ summary:focus-visible {
 
 .account-intro-avatar { width: 84px; height: 84px; }
 
-.account-intro-avatar > .ui-icon { width: 42px; height: 42px; }
+.account-intro-avatar > .app-illustration { width: 42px; height: 42px; }
 .account-intro-name { max-width: 100%; font-size: 1.35rem; overflow-wrap: anywhere; }
 .account-profile-form { margin: 14px 0; padding: 16px; }
 .account-avatar-edit { position: relative; margin: 0 auto 14px; }

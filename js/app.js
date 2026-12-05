@@ -28,7 +28,6 @@
     switchAccount: '<path d="M3 7h17m-4-4 4 4-4 4M21 17H4m4-4-4 4 4 4"/>',
     logout: '<path d="M10 4H5v16h5m-1-8h12m-4-4 4 4-4 4"/>',
     pencil: '<path d="m14 6 4 4M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11L4 20Z"/>',
-    profile: '<circle cx="12" cy="8" r="3.5"/><path d="M5 19c1.8-3.2 4-4.5 7-4.5s5.2 1.3 7 4.5"/>',
     briefcase: '<rect x="3" y="7" width="18" height="14" rx="3"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12a20 20 0 0 0 18 0m-9 1v3"/>',
     star: '<path d="m12 3 2.8 5.7 6.3.9-4.5 4.5 1 6.2-5.6-3-5.6 3 1-6.2L3 9.6l6.2-.9L12 3Z"/>',
     trash: '<path d="M4 7h16M10 7V4h4v3M7 7l1 13h8l1-13m-6 3v6m2-6v6"/>',
@@ -2124,7 +2123,7 @@
     return `<form id="account-profile-form" class="account-profile-form">
       <button type="button" class="settings-profile-avatar account-intro-avatar account-avatar-edit"
         data-action="preview-avatar-edit" aria-label="프로필 아이콘 변경, 업데이트 예정">
-        ${icon("profile")}
+        ${illustration("profile")}
         <span class="account-avatar-badge" aria-hidden="true">${icon("pencil")}</span>
         <span class="account-avatar-veil" aria-hidden="true">${icon("pencil")}</span>
       </button>
@@ -2175,7 +2174,7 @@
       <button type="button" class="back-link" data-action="account-back">${icon("back")} 설정</button>
       <h1 class="page-title">프로필 · 계정 관리</h1>
       ${user ? "" : `<div class="account-intro">
-        <span class="settings-profile-avatar account-intro-avatar" aria-hidden="true">${icon("profile")}</span>
+        <span class="settings-profile-avatar account-intro-avatar" aria-hidden="true">${illustration("profile")}</span>
         <h2 class="account-intro-name">${esc(accountDisplayName())}</h2>
       </div>`}
       ${content}
@@ -2256,7 +2255,7 @@
     return `<div class="page tab-home settings-home">
       <h1 class="page-title">설정</h1>
       <button type="button" class="settings-profile" data-action="open-account">
-        <span class="settings-profile-avatar" aria-hidden="true">${icon("profile")}</span>
+        <span class="settings-profile-avatar" aria-hidden="true">${illustration("profile")}</span>
         <span class="settings-profile-name">${esc(name)}</span>
         <span class="settings-profile-link">계정 관리 ${icon("chevron")}</span>
       </button>
