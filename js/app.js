@@ -2138,12 +2138,11 @@
         <div class="avatar-picker-grid" role="radiogroup" aria-labelledby="avatar-picker-title">
           ${PROFILE_AVATARS.map(([id, label]) => `
             <label class="avatar-option">
-              <input class="visually-hidden" type="radio" name="avatar" value="${id}" ${id === current ? "checked" : ""}>
+              <input class="visually-hidden" type="radio" name="avatar" aria-label="${label}" value="${id}" ${id === current ? "checked" : ""}>
               <span class="avatar-option-preview">
                 ${renderAvatarArt(id)}
                 <span class="avatar-option-check" aria-hidden="true">${icon("check")}</span>
               </span>
-              <span class="avatar-option-label">${label}</span>
             </label>`).join("")}
         </div>
         <p class="avatar-picker-error" role="alert"></p>

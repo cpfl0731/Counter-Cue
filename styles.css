@@ -2532,8 +2532,6 @@ dialog.avatar-picker {
   position: relative;
   display: grid;
   justify-items: center;
-  align-content: start;
-  gap: 5px;
   min-width: 0;
   cursor: pointer;
 }
@@ -2552,8 +2550,6 @@ dialog.avatar-picker {
   outline: 2px solid var(--accent-dark);
   outline-offset: 2px;
 }
-.avatar-option-label { font-size: .74rem; line-height: 1.25; text-align: center; word-break: keep-all; }
-.avatar-option input:checked ~ .avatar-option-label { color: var(--accent-dark); font-weight: 800; }
 
 .avatar-option-check {
   position: absolute;
