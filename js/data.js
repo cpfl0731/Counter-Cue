@@ -145,7 +145,12 @@ window.OOS_DATA = (function () {
         },
         clarify: FALLBACK.clarify,
         manager: FALLBACK.manager,
-        sos: FALLBACK.sos,
+        sos: {
+          ...FALLBACK.sos,
+          choices: FALLBACK.sos.choices.map(choice =>
+            choice.next === "__back__" ? { ...choice, next: "s2" } : choice
+          ),
+        },
       },
     },
     {

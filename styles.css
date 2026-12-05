@@ -1189,7 +1189,7 @@ summary:focus-visible {
   margin: 0 0 6px;
 }
 
-.flow-toolbar .back-link { flex: none; margin: 0; }
+.flow-toolbar .back-link { flex: none; margin: 0; margin-inline-end: 9px; }
 .flow-home-button,
 .flow-manager,
 .phrase-save {
