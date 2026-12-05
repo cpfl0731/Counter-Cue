@@ -1416,47 +1416,40 @@
 
   function cueMascotHtml(className, size, label = "") {
     const accessibility = label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"';
-    const wing = `<g class="cue-wing">
-      <path d="M28 61C22 56 15 53 11 60C5 70 13 86 21 90C27 93 32 86 34 76Z"
-        fill="#60bb6a" stroke="#161613" stroke-width="3.5" stroke-linejoin="round"/>
-    </g>`;
+    const scale = "scale(.1171875)";
+    const ink = "#15150f";
+    const yellow = "#f6d800";
+    const wing = `<g class="cue-wing"><g transform="${scale}">
+      <path d="M200 520C174 480 130 482 107 517C70 576 95 713 156 762C187 789 219 786 241 758L267 685Z"
+        fill="#69b88e" stroke="${ink}" stroke-width="32" stroke-linejoin="round"/>
+    </g></g>`;
     return `<svg class="${className}" viewBox="0 0 120 120" width="${size}" height="${size}" ${accessibility} focusable="false">
       <g class="cue-flight">
-        <path d="M50 101V108M43 108H57M70 101V108M63 108H77"
-          fill="none" stroke="#ff9f1c" stroke-width="3.5" stroke-linecap="round"/>
+        <g transform="${scale}" fill="#ed8a00" stroke="${ink}" stroke-width="58" stroke-linejoin="round" paint-order="stroke fill">
+          <path d="M422 878H451V934H474Q500 934 500 959Q500 984 474 984H370Q343 984 343 959Q343 934 370 934H422Z"/>
+          <path d="M573 878H602V934H655Q681 934 681 959Q681 984 655 984H550Q524 984 524 959Q524 934 550 934H573Z"/>
+        </g>
         <g class="cue-body">
           ${wing}
-          <g transform="translate(120 0) scale(-1 1)">${wing}</g>
-          <g fill="#ffe500" stroke="#161613" stroke-width="3.5" stroke-linejoin="round">
-            <path d="M45 35C39 28 39 16 45 8C52 13 57 22 59 33Z"/>
-            <path d="M59 34C61 23 68 13 76.5 8C78 17 75.5 28 72.5 36Z"/>
-            <ellipse cx="60" cy="68" rx="38" ry="36"/>
-          </g>
-          <g fill="#ff9f1c">
-            <ellipse cx="35" cy="70" rx="7" ry="6"/>
-            <ellipse cx="85" cy="70" rx="7" ry="6"/>
-            <path d="M52.5 66Q60 63.5 67.5 66Q67.5 77 60 81Q52.5 77 52.5 66Z"
-              stroke="#161613" stroke-width="3.5" stroke-linejoin="round"/>
-          </g>
-          <g fill="#161613">
-            <ellipse cx="46" cy="57.9" rx="5.1" ry="5.4"/>
-            <ellipse cx="74" cy="57.9" rx="5.1" ry="5.4"/>
-          </g>
-          <g fill="#fff">
-            <circle cx="47.7" cy="56" r="2"/>
-            <circle cx="75.7" cy="56" r="2"/>
-          </g>
-          <g class="cue-blink" opacity="0">
-            <g fill="#ffe500">
-              <ellipse cx="46" cy="57.9" rx="5.7" ry="6"/>
-              <ellipse cx="74" cy="57.9" rx="5.7" ry="6"/>
+          <g transform="translate(119 0) scale(-1 1)">${wing}</g>
+          <g transform="${scale}">
+            <g fill="${yellow}" stroke="${ink}" stroke-width="29" stroke-linejoin="round">
+              <path d="M401 292C354 232 350 123 377 78Q384 65 399 78Q475 127 503 270Z"/>
+              <path d="M515 275Q535 147 619 78Q634 64 644 82C671 151 662 236 621 293Z"/>
+              <path d="M504 275C678 275 821 419 821 584C821 757 683 894 504 894C327 894 187 758 187 584C187 416 326 275 504 275Z"/>
             </g>
-            <path d="M42 58Q46 62 50 58M70 58Q74 62 78 58"
-              fill="none" stroke="#161613" stroke-width="2.5" stroke-linecap="round"/>
+            <g fill="#ef9108"><ellipse cx="296" cy="599" rx="58" ry="55"/><ellipse cx="712" cy="599" rx="58" ry="55"/></g>
+            <g fill="${ink}"><ellipse cx="390" cy="498" rx="47" ry="48"/><ellipse cx="620" cy="498" rx="47" ry="48"/></g>
+            <g fill="white"><circle cx="405" cy="480" r="17"/><circle cx="635" cy="480" r="17"/></g>
+            <g class="cue-blink" opacity="0">
+              <g fill="${yellow}"><ellipse cx="390" cy="498" rx="50" ry="51"/><ellipse cx="620" cy="498" rx="50" ry="51"/></g>
+              <path d="M359 499Q390 527 421 499M589 499Q620 527 651 499" fill="none" stroke="${ink}" stroke-width="13" stroke-linecap="round"/>
+            </g>
+            <path d="M418 585Q451 547 501 548Q556 548 586 585Q599 602 586 612L513 666Q502 674 491 666L418 612Q404 602 418 585Z" fill="#f38600"/>
+            <path d="M413 598L501 621L592 598Q594 607 586 612L513 666Q502 674 491 666L418 612Q411 606 413 598Z" fill="#d66600"/>
+            <path d="M418 585Q451 547 501 548Q556 548 586 585Q599 602 586 612L513 666Q502 674 491 666L418 612Q404 602 418 585Z" fill="none" stroke="${ink}" stroke-width="16"/>
+            <path d="M288 403Q498 302 711 401Q738 414 723 432Q708 456 659 444Q505 383 353 444Q311 456 287 435Q269 417 288 403Z" fill="#df192f" stroke="${ink}" stroke-width="23"/>
           </g>
-          <path d="M33 46C48 37.8 72 37.8 87 46C90 48 87 52 83 52C76 52 71 47 60 47C49 47 44 52 37 52C33 52 30 48 33 46Z"
-            fill="#dc3545" stroke="#161613" stroke-width="3.5" stroke-linejoin="round"/>
-          <path d="M37 47C50 41 70 41 83 47" fill="none" stroke="#f55a65" stroke-width="1.5" stroke-linecap="round"/>
         </g>
       </g>
     </svg>`;

@@ -1826,11 +1826,11 @@ summary:focus-visible {
   }
 
   .favorite-cue.is-playing .cue-body {
-    transform-origin: 60px 102px;
+    transform-origin: 60px 105px;
     animation: cue-tilt var(--cue-tilt-duration) ease-in-out var(--cue-tilt-delay);
   }
 
-  .cue-wing { transform-origin: 25px 62px; }
+  .cue-wing { transform-origin: 23px 61px; }
 
   .favorite-cue.is-playing .cue-wing {
     animation: cue-flap var(--cue-flap-duration) ease-in-out var(--cue-flap-delay);

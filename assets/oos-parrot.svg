@@ -1,26 +1,36 @@
-﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" role="img" aria-label="빨간 서비스 바이저를 쓴 노란 앵무새 캐릭터">
-<!-- 다리 -->
-  <path d="M50 108 V100 M43 108 H57 M70 108 V100 M63 108 H77" stroke="#FF9F1C" stroke-width="3.5" fill="none" stroke-linecap="round"/>
-  <!-- 볏(머리 깃) -->
-  <path d="M50 40 Q37 24 45 8 Q58 18 60 40 Z" fill="#FFE500" stroke="#111" stroke-width="3.5" stroke-linejoin="round"/>
-  <path d="M60 38 Q62 14 77 8 Q79 26 69 42 Z" fill="#FFE500" stroke="#111" stroke-width="3.5" stroke-linejoin="round"/>
-  <!-- 날개 -->
-  <ellipse cx="20" cy="74" rx="9" ry="17" transform="rotate(-15 20 74)" fill="#5FBF6B" stroke="#111" stroke-width="3.5"/>
-  <ellipse cx="100" cy="74" rx="9" ry="17" transform="rotate(15 100 74)" fill="#5FBF6B" stroke="#111" stroke-width="3.5"/>
-  <!-- 몸통 -->
-  <ellipse cx="60" cy="68" rx="38" ry="36" fill="#FFE500" stroke="#111" stroke-width="3.5"/>
-  <!-- 볼 -->
-  <ellipse cx="35" cy="70" rx="7" ry="6" fill="#FF9F1C"/>
-  <ellipse cx="85" cy="70" rx="7" ry="6" fill="#FF9F1C"/>
-  <!-- 눈 -->
-  <circle cx="46" cy="58" r="5.5" fill="#111"/>
-  <circle cx="74" cy="58" r="5.5" fill="#111"/>
-  <circle cx="48" cy="56" r="2" fill="#fff"/>
-  <circle cx="76" cy="56" r="2" fill="#fff"/>
-  <!-- 부리 -->
-  <path d="M52 66 Q60 63 68 66 Q68 78 60 82 Q52 78 52 66 Z" fill="#FF9F1C" stroke="#111" stroke-width="3" stroke-linejoin="round"/>
-  <!-- 서비스 바이저: 챙이 짧고 밴드가 얇아 일반 썬캡보다 응대용 느낌 -->
-  <path d="M32 48 Q60 34 88 48 Q86 54 78 52 Q60 44 42 52 Q34 54 32 48 Z" fill="#E63946" stroke="#111" stroke-width="3" stroke-linejoin="round"/>
-  <path d="M34 48 Q60 38 86 48" fill="none" stroke="#111" stroke-width="3" stroke-linecap="round" opacity="0.35"/>
-
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" class="cue" viewBox="0 0 120 120" width="120" height="120" role="img" aria-label="앵무새 큐" focusable="false">
+      <g class="cue-flight">
+        <g transform="scale(.1171875)" fill="#ed8a00" stroke="#15150f" stroke-width="58" stroke-linejoin="round" paint-order="stroke fill">
+          <path d="M422 878H451V934H474Q500 934 500 959Q500 984 474 984H370Q343 984 343 959Q343 934 370 934H422Z"/>
+          <path d="M573 878H602V934H655Q681 934 681 959Q681 984 655 984H550Q524 984 524 959Q524 934 550 934H573Z"/>
+        </g>
+        <g class="cue-body">
+          <g class="cue-wing"><g transform="scale(.1171875)">
+      <path d="M200 520C174 480 130 482 107 517C70 576 95 713 156 762C187 789 219 786 241 758L267 685Z"
+        fill="#69b88e" stroke="#15150f" stroke-width="32" stroke-linejoin="round"/>
+    </g></g>
+          <g transform="translate(119 0) scale(-1 1)"><g class="cue-wing"><g transform="scale(.1171875)">
+      <path d="M200 520C174 480 130 482 107 517C70 576 95 713 156 762C187 789 219 786 241 758L267 685Z"
+        fill="#69b88e" stroke="#15150f" stroke-width="32" stroke-linejoin="round"/>
+    </g></g></g>
+          <g transform="scale(.1171875)">
+            <g fill="#f6d800" stroke="#15150f" stroke-width="29" stroke-linejoin="round">
+              <path d="M401 292C354 232 350 123 377 78Q384 65 399 78Q475 127 503 270Z"/>
+              <path d="M515 275Q535 147 619 78Q634 64 644 82C671 151 662 236 621 293Z"/>
+              <path d="M504 275C678 275 821 419 821 584C821 757 683 894 504 894C327 894 187 758 187 584C187 416 326 275 504 275Z"/>
+            </g>
+            <g fill="#ef9108"><ellipse cx="296" cy="599" rx="58" ry="55"/><ellipse cx="712" cy="599" rx="58" ry="55"/></g>
+            <g fill="#15150f"><ellipse cx="390" cy="498" rx="47" ry="48"/><ellipse cx="620" cy="498" rx="47" ry="48"/></g>
+            <g fill="white"><circle cx="405" cy="480" r="17"/><circle cx="635" cy="480" r="17"/></g>
+            <g class="cue-blink" opacity="0">
+              <g fill="#f6d800"><ellipse cx="390" cy="498" rx="50" ry="51"/><ellipse cx="620" cy="498" rx="50" ry="51"/></g>
+              <path d="M359 499Q390 527 421 499M589 499Q620 527 651 499" fill="none" stroke="#15150f" stroke-width="13" stroke-linecap="round"/>
+            </g>
+            <path d="M418 585Q451 547 501 548Q556 548 586 585Q599 602 586 612L513 666Q502 674 491 666L418 612Q404 602 418 585Z" fill="#f38600"/>
+            <path d="M413 598L501 621L592 598Q594 607 586 612L513 666Q502 674 491 666L418 612Q411 606 413 598Z" fill="#d66600"/>
+            <path d="M418 585Q451 547 501 548Q556 548 586 585Q599 602 586 612L513 666Q502 674 491 666L418 612Q404 602 418 585Z" fill="none" stroke="#15150f" stroke-width="16"/>
+            <path d="M288 403Q498 302 711 401Q738 414 723 432Q708 456 659 444Q505 383 353 444Q311 456 287 435Q269 417 288 403Z" fill="#df192f" stroke="#15150f" stroke-width="23"/>
+          </g>
+        </g>
+      </g>
+    </svg>
