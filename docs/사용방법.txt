@@ -8,13 +8,10 @@ A) 기본 UI만 (AI 없음)
   2) index.html 파일을 더블클릭한다
   3) Chrome / Edge 등 브라우저에서 열린다
 
-B) Gemini AI 쓰기 (연습 손님 멘트 · 회화/단어) — 브라우저 CDN
-  ※ Node 없이 @google/genai(esm.sh) + js/gemini.js
-  ※ 키는 .env 의 GEMINI_API_KEY 를 브라우저가 fetch 합니다 (로컬 서버 필요)
-  1) .env 에 GEMINI_API_KEY=... 가 있는지 확인
-  2) VS Code Live Server 등으로 OOS 폴더를 http로 연다
-     (index.html 더블클릭 file:// 로는 .env / CDN 이 막힐 수 있음)
-  3) 연습 시작 → 손님 첫 멘트 AI 생성 (실패 시 로컬 멘트)
+B) Gemini AI 쓰기 (일반 연습과 내 상황으로 연습)
+  1) 프로젝트의 .env 에 유효한 GEMINI_API_KEY 를 설정한다
+  2) OOS 폴더에서 node src/server.mjs 를 실행한다
+  3) http://localhost:8791 에서 연습 → 글로 답하기/말로 답하기 또는 내 상황으로 연습을 연다
   4) F12 콘솔에서 회화/단어 바로 불러오기:
      await OOS_GEMINI.loadDialogue("카페", "품절")
      await OOS_GEMINI.loadVocab("편의점", "위치 안내")
@@ -34,8 +31,8 @@ OOS/
     data.js           ← 상황·영어 문장
     storage.js        ← 기기 저장
     speech.js         ← 발음 듣기
-    gemini.js         ← 프론트 Gemini 연동 (.env / CDN)
-    practice-demo.js  ← 연습 (Gemini 손님 멘트 → 실패 시 로컬 폴백)
+    gemini.js         ← OOS 서버를 통한 Gemini 연결
+    practice-demo.js  ← 일반 AI 연습과 기본 대본
     app.js            ← 화면·버튼 동작
   src/
     server.mjs        ← Gemini 프록시 + 정적 서버 (node src/server.mjs)
@@ -55,13 +52,10 @@ SITUATIONS 배열 안에서 en(영어), ko(한국어 뜻), choices(손님 뜻 �
 - SITUATIONS에 industries: ["새id"] 인 상황을 추가
 
 
-4. 실제 AI를 연습에 연결하려면 (나중)
-------------------------------------
-지금은 js/practice-demo.js 의 고정 데모만 동작합니다.
-연결 시 권장:
-- API 키는 서버(또는 서버리스 함수)에만 두고, 브라우저/저장소에 넣지 말 것
-- practice-demo.js 의 MODE / submitAnswerAI 만 교체하면 화면(app.js)은 그대로 둬도 됨
-- AI 장애 시에도 근무 탭 응대는 그대로 쓰이게 유지
+4. 일반 연습
+-----------
+상황을 고르면 준비된 손님 대사로 바로 시작하고, 직원이 답하면 AI가 다음 대사와 피드백을 제공합니다.
+AI에 연결할 수 없으면 답을 다시 보내거나 기본 대본으로 새로 시작할 수 있습니다.
 
 
 5. 구현된 기능 / 아직 없는 기능
@@ -72,7 +66,7 @@ SITUATIONS 배열 안에서 en(영어), ko(한국어 뜻), choices(손님 뜻 �
 - 공통 5 + 업종별 2×4 = 13개 상황과 대화 분기
 - 못 알아들었어요, 담당자 확인 안내, 이전/처음
 - 발음 듣기, 크게 보여주기, 즐겨찾기, 최근, 연습용 저장
-- 연습 데모 (카페 품절→대안) — AI 미연결 표시
+- 일반 연습과 내 상황으로 연습 — AI 손님과 대화
 - 저장 초기화(확인 후)
 
 [이번 버전에서 의도적으로 제외]
@@ -91,5 +85,5 @@ SITUATIONS 배열 안에서 en(영어), ko(한국어 뜻), choices(손님 뜻 �
 5) 설정에서 편의점으로 변경 → 홈 상황이 바뀌는지
 6) 식당 「인원·좌석」→ 인원 미입력 시 안전한 문장, 입력 후 반영
 7) 크게 보여주기 → 닫기로 복귀
-8) 연습 탭 → 데모 배너 확인 → 답변 보내기 → 예시만 나오는지
+8) 연습 탭 → 상황 선택 → 답변 보내기 → 손님의 다음 대사와 피드백 확인
 9) 설정 → 초기화 → 업종 선택 화면으로 돌아가는지

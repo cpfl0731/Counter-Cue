@@ -1152,7 +1152,7 @@
       <div class="work-header">
         <div class="work-header-text">
           <h1 class="page-title">응대 영어</h1>
-          <p class="page-sub tight">지금 어떤 상황이에요?</p>
+          <p class="page-sub tight">지금 어떤 상황인가요?</p>
         </div>
         <button type="button" class="industry-chip" data-action="open-industry-popup" aria-label="업종 변경">
           ${ind ? illustration(ind.icon) : ""}<span>${ind ? esc(ind.label) : "업종"} · 변경</span>
