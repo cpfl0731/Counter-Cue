@@ -1081,7 +1081,7 @@
     if (statusEl.textContent !== status) statusEl.textContent = status;
   }
 
-  function showLaunchIntro() {
+  function showLaunchIntro(duration = 2000) {
     if (state.view === "entry") {
       render();
       Account.connect();
@@ -1092,7 +1092,7 @@
         entry.classList.remove("is-intro");
         entry.querySelector(".entry-actions").inert = false;
         refreshEntryScreen();
-      }, 2000);
+      }, duration);
       return;
     }
 
@@ -1111,7 +1111,7 @@
         intro.remove();
         appEl.inert = false;
       }, fadeDuration);
-    }, 2000 - fadeDuration);
+    }, duration - fadeDuration);
   }
 
   function renderOnboarding() {
@@ -3296,5 +3296,16 @@
   else state.view = industryId() && !chooseIndustryAgain ? "home" : "onboarding";
   Speech.refreshVoices();
   favoriteCueMotion.addEventListener("change", startFavoriteCue);
-  showLaunchIntro();
+  let firstVisit = false;
+  if (state.view === "entry" && !chooseIndustryAgain && !industryId()) {
+    try {
+      const key = "countercue.welcome-seen";
+      firstVisit = !localStorage.getItem(key);
+      if (firstVisit) localStorage.setItem(key, "1");
+    } catch {
+      // Use the shorter intro when the browser cannot remember this visit.
+      firstVisit = false;
+    }
+  }
+  showLaunchIntro(firstVisit ? 3200 : 2000);
 })();
