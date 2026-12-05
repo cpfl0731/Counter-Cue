@@ -1081,9 +1081,11 @@
     if (statusEl.textContent !== status) statusEl.textContent = status;
   }
 
-  function showLaunchIntro(duration = 2000) {
+  function showLaunchIntro(firstVisit = false) {
+    const duration = firstVisit ? 3200 : 2000;
     if (state.view === "entry") {
       render();
+      if (firstVisit) appEl.querySelector(".entry-screen").classList.add("first-welcome");
       Account.connect();
       refreshEntryScreen();
       window.setTimeout(() => {
@@ -3307,5 +3309,5 @@
       firstVisit = false;
     }
   }
-  showLaunchIntro(firstVisit ? 3200 : 2000);
+  showLaunchIntro(firstVisit);
 })();

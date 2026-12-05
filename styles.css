@@ -3141,3 +3141,16 @@ dialog.account-consent { margin: auto; width: min(92vw, 26rem); max-height: 85dv
   white-space: nowrap;
   border: 0;
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .entry-screen.first-welcome { --entry-rise: clamp(24px, 5dvh, 44px); }
+  .first-welcome .launch-cue .cue-blink { animation: cue-welcome-blink 3.2s step-end; }
+  .first-welcome .entry-brand { transition: transform 580ms var(--ease); }
+  .first-welcome .entry-actions {
+    transition: opacity 440ms ease 100ms, transform 460ms var(--ease) 100ms;
+  }
+}
+@keyframes cue-welcome-blink {
+  0%, 65%, 77%, 100% { opacity: 0; }
+  61%, 73% { opacity: 1; }
+}
