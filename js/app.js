@@ -1418,14 +1418,14 @@
     const accessibility = label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"';
     const scale = "scale(.1171875)";
     const ink = "#15150f";
-    const yellow = "#f6d800";
+    const yellow = "#ffe500";
     const wing = `<g class="cue-wing"><g transform="${scale}">
       <path d="M200 520C174 480 130 482 107 517C70 576 95 713 156 762C187 789 219 786 241 758L267 685Z"
-        fill="#69b88e" stroke="${ink}" stroke-width="32" stroke-linejoin="round"/>
+        fill="#60bb6a" stroke="${ink}" stroke-width="32" stroke-linejoin="round"/>
     </g></g>`;
     return `<svg class="${className}" viewBox="0 0 120 120" width="${size}" height="${size}" ${accessibility} focusable="false">
       <g class="cue-flight">
-        <g transform="${scale}" fill="#ed8a00" stroke="${ink}" stroke-width="58" stroke-linejoin="round" paint-order="stroke fill">
+        <g transform="${scale}" fill="#ff9f1c">
           <path d="M422 878H451V934H474Q500 934 500 959Q500 984 474 984H370Q343 984 343 959Q343 934 370 934H422Z"/>
           <path d="M573 878H602V934H655Q681 934 681 959Q681 984 655 984H550Q524 984 524 959Q524 934 550 934H573Z"/>
         </g>
@@ -1438,7 +1438,7 @@
               <path d="M515 275Q535 147 619 78Q634 64 644 82C671 151 662 236 621 293Z"/>
               <path d="M504 275C678 275 821 419 821 584C821 757 683 894 504 894C327 894 187 758 187 584C187 416 326 275 504 275Z"/>
             </g>
-            <g fill="#ef9108"><ellipse cx="296" cy="599" rx="58" ry="55"/><ellipse cx="712" cy="599" rx="58" ry="55"/></g>
+            <g fill="#ff9f1c"><ellipse cx="296" cy="599" rx="58" ry="55"/><ellipse cx="712" cy="599" rx="58" ry="55"/></g>
             <g fill="${ink}"><ellipse cx="390" cy="498" rx="47" ry="48"/><ellipse cx="620" cy="498" rx="47" ry="48"/></g>
             <g fill="white"><circle cx="405" cy="480" r="17"/><circle cx="635" cy="480" r="17"/></g>
             <g class="cue-blink" opacity="0">
