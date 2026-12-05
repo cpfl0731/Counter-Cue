@@ -1425,7 +1425,7 @@
     </g></g>`;
     return `<svg class="${className}" viewBox="0 0 120 120" width="${size}" height="${size}" ${accessibility} focusable="false">
       <g class="cue-flight">
-        <g transform="${scale}" fill="#ff9f1c">
+        <g transform="${scale} translate(0 -8)" fill="#ff9f1c">
           <path d="M422 878H451V934H474Q500 934 500 959Q500 984 474 984H370Q343 984 343 959Q343 934 370 934H422Z"/>
           <path d="M573 878H602V934H655Q681 934 681 959Q681 984 655 984H550Q524 984 524 959Q524 934 550 934H573Z"/>
         </g>
