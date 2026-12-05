@@ -12,9 +12,12 @@ window.OOS_STORE = (function () {
     swipeTipsSeen: {},
     practiceSaved: [], // { situationId, title, industryId, savedAt }
     onboardingDone: false,
+    entryCompleted: false,
+    chooseIndustryAgain: false,
     voicePrefs: { accent: "us", gender: "female" },
     displayName: "",
     reports: [],
+    inquiries: [],
     account: null, // { provider } — 실제 로그인 연결 전에는 null
   };
 
@@ -63,6 +66,7 @@ window.OOS_STORE = (function () {
         voicePrefs: { ...defaults.voicePrefs, ...(data.voicePrefs || {}) },
         displayName: typeof data.displayName === "string" ? data.displayName : "",
         reports: Array.isArray(data.reports) ? data.reports : [],
+        inquiries: Array.isArray(data.inquiries) ? data.inquiries : [],
         account: data.account && data.account.provider ? { provider: data.account.provider } : null,
       };
     } catch (e) {
@@ -91,10 +95,19 @@ window.OOS_STORE = (function () {
     return id;
   }
 
+  function setEntryCompleted(completed) {
+    update((data) => {
+      data.entryCompleted = completed;
+      if (!completed) data.chooseIndustryAgain = true;
+      return data;
+    });
+  }
+
   function setIndustryId(id) {
     return update((d) => {
       d.industryId = id === "pcbang" ? "beauty" : id;
       d.onboardingDone = true;
+      d.chooseIndustryAgain = false;
       return d;
     });
   }
@@ -293,8 +306,8 @@ window.OOS_STORE = (function () {
   }
 
   function clearAll() {
-    const reports = read().reports || [];
-    write({ ...defaults, favorites: [], recent: [], practiceSaved: [], reports, account: null });
+    const { reports, inquiries, entryCompleted } = read();
+    write({ ...defaults, favorites: [], recent: [], practiceSaved: [], reports, inquiries, entryCompleted, account: null });
   }
 
   function addReport(report) {
@@ -318,6 +331,20 @@ window.OOS_STORE = (function () {
     return saved;
   }
 
+  function addInquiry({ email, message }) {
+    const content = String(message || "").trim();
+    if (!content) throw new Error("문의 내용이 비어 있습니다.");
+    const item = {
+      email: String(email || "").trim(),
+      message: content,
+      createdAt: Date.now(),
+    };
+    update((data) => {
+      data.inquiries.unshift(item);
+      return data;
+    });
+  }
+
   function getAccount() {
     return read().account;
   }
@@ -326,6 +353,7 @@ window.OOS_STORE = (function () {
     read,
     getIndustryId,
     setIndustryId,
+    setEntryCompleted,
     markSwipeTipSeen,
     addFavorite,
     removeFavorite,
@@ -347,6 +375,7 @@ window.OOS_STORE = (function () {
     getDisplayName,
     setDisplayName,
     addReport,
+    addInquiry,
     getAccount,
   };
 })();

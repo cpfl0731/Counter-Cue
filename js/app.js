@@ -2,18 +2,32 @@
   const D = window.OOS_DATA;
   const Store = window.OOS_STORE;
   const Account = window.COUNTER_CUE_ACCOUNT;
-  const accountForm = { uid: null, draft: null, busy: "", error: "" };
+  const NICKNAME_LIMIT = 20;
+  const accountForm = { uid: null, draft: null, busy: "", error: "", nicknameError: "", loginExpanded: false };
   const Speech = window.OOS_SPEECH;
   const Practice = window.OOS_PRACTICE;
 
 
   const appEl = document.getElementById("app");
   const CUSTOM_SITUATION_LIMIT = 100;
+  const GOOGLE_MARK = `<svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true">
+    <path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.91c1.7-1.57 2.69-3.88 2.69-6.62Z"/>
+    <path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.91-2.26c-.81.54-1.85.86-3.05.86-2.34 0-4.33-1.58-5.04-3.71H.96v2.33A9 9 0 0 0 9 18Z"/>
+    <path fill="#FBBC05" d="M3.96 10.71A5.4 5.4 0 0 1 3.68 9c0-.6.1-1.17.28-1.71V4.96H.96A9 9 0 0 0 0 9c0 1.45.35 2.82.96 4.04l3-2.33Z"/>
+    <path fill="#EA4335" d="M9 3.58c1.32 0 2.51.46 3.45 1.35l2.58-2.58A8.65 8.65 0 0 0 9 0 9 9 0 0 0 .96 4.96l3 2.33A5.41 5.41 0 0 1 9 3.58Z"/>
+  </svg>`;
   const BRAND_WORDMARK = '<b class="brand-initial">C</b>ounter <b class="brand-initial">C</b>ue';
+  const SUPPORT_STORAGE_NOTE = "제출한 내용은 이 기기에 저장돼요.";
+  const SUPPORT_SAVE_ERROR = "저장하지 못했어요. 다시 시도해 주세요.";
+  const SUPPORT_SUBMITTED = "제출 완료";
   const BRAND_TAGLINE = "지금은 보고, 다음엔 내가 말하는 응대 영어";
 
   const icons = {
     back: '<path d="m12 5-7 7 7 7M5 12h15"/>',
+    switchAccount: '<path d="M3 7h17m-4-4 4 4-4 4M21 17H4m4-4-4 4 4 4"/>',
+    logout: '<path d="M10 4H5v16h5m-1-8h12m-4-4 4 4-4 4"/>',
+    pencil: '<path d="m14 6 4 4M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11L4 20Z"/>',
+    profile: '<circle cx="12" cy="8" r="3.5"/><path d="M5 19c1.8-3.2 4-4.5 7-4.5s5.2 1.3 7 4.5"/>',
     briefcase: '<rect x="3" y="7" width="18" height="14" rx="3"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12a20 20 0 0 0 18 0m-9 1v3"/>',
     star: '<path d="m12 3 2.8 5.7 6.3.9-4.5 4.5 1 6.2-5.6-3-5.6 3 1-6.2L3 9.6l6.2-.9L12 3Z"/>',
     trash: '<path d="M4 7h16M10 7V4h4v3M7 7l1 13h8l1-13m-6 3v6m2-6v6"/>',
@@ -42,7 +56,7 @@
 
   const state = {
     tab: "work",
-    view: "home", // home | flow | guest-advice | onboarding | account | inquiry | report | favorite-situations | favorite-situation | guest-practice-history | guest-practice-all
+    view: "home", // home | flow | guest-advice | entry | onboarding | account | inquiry | report | favorite-situations | favorite-situation | guest-practice-history | guest-practice-all
     situationId: null,
     nodeId: null,
     history: [],
@@ -82,6 +96,7 @@
   const tabLocationFields = ["view", "situationId", "nodeId", "history", "slots", "flowIndustry", "fromPhrases", "flowReturn"];
   const defaultTabLocation = Object.fromEntries(tabLocationFields.map((key) => [key, state[key]]));
   let toastTimer = null;
+  let avatarEditTimer = null;
   let historyUndoTimer = null;
   const historyUndoRecords = [];
   let practiceListenAttempt = null;
@@ -955,10 +970,12 @@
 
   function navHtml() {
     if (
+      state.view === "entry" ||
       state.view === "onboarding" ||
       state.guestOpen ||
       state.view === "account" ||
       state.view === "inquiry" ||
+      state.view === "direct-inquiry" ||
       state.view === "report"
     )
       return "";
@@ -998,15 +1015,90 @@
     </div>`;
   }
 
-  function showLaunchIntro() {
-    const intro = document.createElement("div");
-    intro.className = "launch-intro";
-    intro.innerHTML = `
+  function launchBrandHtml() {
+    return `
       ${cueMascotHtml("launch-cue", 112)}
       <div class="launch-brand">
         <h1 class="brand-name" lang="en">${BRAND_WORDMARK}</h1>
         <p class="brand-tag">${BRAND_TAGLINE}</p>
       </div>`;
+  }
+
+  function renderFirstEntry() {
+    return `<main class="entry-screen is-intro" aria-label="Counter Cue 시작하기">
+      <div class="entry-brand">${launchBrandHtml()}</div>
+      <div class="entry-actions" inert>
+        <button type="button" class="btn google-signin entry-google" data-action="entry-google" disabled>
+          ${GOOGLE_MARK}
+          <span>Google로 시작하기</span>
+        </button>
+        <button type="button" class="entry-guest" data-action="entry-guest">게스트로 시작하기</button>
+        <p class="entry-status" role="status"></p>
+        <button type="button" class="account-retry entry-retry" data-action="account-retry" hidden>다시 연결</button>
+      </div>
+    </main>`;
+  }
+
+  function rememberEntryCompletion(completed) {
+    try {
+      Store.setEntryCompleted(completed);
+    } catch {
+      toast("시작 화면 설정을 이 기기에 저장하지 못했어요.");
+    }
+  }
+
+  function continueFromEntry() {
+    if (state.view !== "entry") return;
+    rememberEntryCompletion(true);
+
+    if (industryId() && !Store.read().chooseIndustryAgain) {
+      state.view = "home";
+      render();
+    } else {
+      goOnboarding();
+      document.getElementById("onboarding-title")?.focus({ preventScroll: true });
+    }
+    pageScroll(0);
+  }
+
+  function refreshEntryScreen() {
+    const entry = appEl.querySelector(".entry-screen");
+    if (!entry) return;
+    const busy = accountForm.busy;
+    const google = entry.querySelector(".entry-google");
+    google.disabled = Account.status !== "ready" || Boolean(busy);
+    const googleLabel = Account.user ? "Google 계정으로 계속하기" : "Google로 시작하기";
+    google.querySelector("span").textContent = busy === "login" ? "로그인 중…" : googleLabel;
+    entry.querySelector(".entry-guest").disabled = busy === "logout";
+    entry.querySelector(".entry-retry").hidden = Account.status !== "offline";
+
+    const status = accountForm.error || {
+      loading: "Google 로그인을 준비하고 있어요.",
+      offline: "Google 로그인 연결을 불러오지 못했어요.",
+      unconfigured: "업데이트 예정",
+    }[Account.status] || "";
+    const statusEl = entry.querySelector(".entry-status");
+    if (statusEl.textContent !== status) statusEl.textContent = status;
+  }
+
+  function showLaunchIntro() {
+    if (state.view === "entry") {
+      render();
+      Account.connect();
+      refreshEntryScreen();
+      window.setTimeout(() => {
+        const entry = appEl.querySelector(".entry-screen");
+        if (!entry) return;
+        entry.classList.remove("is-intro");
+        entry.querySelector(".entry-actions").inert = false;
+        refreshEntryScreen();
+      }, 2000);
+      return;
+    }
+
+    const intro = document.createElement("div");
+    intro.className = "launch-intro";
+    intro.innerHTML = launchBrandHtml();
     appEl.before(intro);
     appEl.inert = true;
     render();
@@ -1024,7 +1116,7 @@
 
   function renderOnboarding() {
     return `<div class="page onboarding-hero">
-      <h1 class="page-title">근무 업종을 선택하세요</h1>
+      <h1 class="page-title" id="onboarding-title" tabindex="-1">근무 업종을 선택하세요</h1>
       <div class="industry-grid">
         ${D.INDUSTRIES.map(
           (i) =>
@@ -1368,6 +1460,54 @@
         </g>
       </g>
     </svg>`;
+  }
+
+  const favoriteCueMotion = window.matchMedia("(prefers-reduced-motion: no-preference)");
+  const favoriteCueOrders = [
+    ["flap", "blink", "tilt"],
+    ["flap", "tilt", "blink"],
+    ["blink", "flap", "tilt"],
+    ["blink", "tilt", "flap"],
+    ["tilt", "flap", "blink"],
+    ["tilt", "blink", "flap"],
+  ];
+  const favoriteCueDurations = { flap: 2760, blink: 456, tilt: 1560 };
+  const favoriteCuePauses = [4560, 6474];
+  const favoriteCueCycle = 25000;
+  let favoriteCueTimer;
+
+  function startFavoriteCue() {
+    clearTimeout(favoriteCueTimer);
+    const cue = appEl.querySelector(".favorite-cue");
+    if (!cue) return;
+    cue.classList.remove("is-playing");
+    if (!favoriteCueMotion.matches) return;
+
+    let order = favoriteCueOrders[0];
+
+    function playCycle() {
+      let delay = 840;
+      order.forEach((gesture, index) => {
+        const duration = favoriteCueDurations[gesture];
+        cue.style.setProperty(`--cue-${gesture}-delay`, `${delay}ms`);
+        cue.style.setProperty(`--cue-${gesture}-duration`, `${duration}ms`);
+        delay += duration + (favoriteCuePauses[index] ?? 0);
+      });
+      cue.classList.add("is-playing");
+
+      favoriteCueTimer = setTimeout(() => {
+        if (!cue.isConnected || !favoriteCueMotion.matches) return;
+        const previousGesture = order[order.length - 1];
+        const nextOrders = favoriteCueOrders.filter((candidate) => candidate !== order && candidate[0] !== previousGesture);
+        order = nextOrders[Math.floor(Math.random() * nextOrders.length)];
+        cue.classList.remove("is-playing");
+        // Apply the reset before replaying the one-shot CSS animations.
+        void cue.getBoundingClientRect();
+        playCycle();
+      }, favoriteCueCycle);
+    }
+
+    playCycle();
   }
 
   function favoriteEmptyHtml() {
@@ -1834,6 +1974,10 @@
   }
 
   function refreshAccountScreen() {
+    if (state.view === "entry") {
+      refreshEntryScreen();
+      return;
+    }
     if (state.tab === "settings" && ["home", "account"].includes(state.view)) render();
   }
 
@@ -1841,6 +1985,8 @@
     const uid = Account.user?.uid ?? null;
     if (accountForm.uid !== uid) {
       accountForm.uid = uid;
+      accountForm.loginExpanded = false;
+      accountForm.nicknameError = "";
       accountForm.draft = null;
       accountForm.error = "";
     }
@@ -1860,22 +2006,59 @@
     }
   }
 
+  function validateNickname(nickname) {
+    if (!nickname) return "닉네임을 입력해 주세요.";
+    if (Array.from(nickname).length > NICKNAME_LIMIT) return `닉네임은 ${NICKNAME_LIMIT}자까지 입력할 수 있어요.`;
+    return "";
+  }
+
+  const consentVersion = "2026-12-05";
+  function accountConsent(next) {
+    if (document.querySelector(".account-consent")) return;
+    const dialog = document.createElement("dialog");
+    dialog.className = "popup-card account-consent";
+    dialog.setAttribute("aria-labelledby", "consent-title");
+    dialog.innerHTML = `<h2 id="consent-title">개인정보 수집·이용 동의</h2>
+      <p>Google 계정으로 로그인하고 닉네임을 관리하기 위해 다음 정보를 이용해요.</p>
+      <dl><dt>수집 항목</dt><dd>계정 식별자, 이메일 주소, Google에서 제공하는 프로필 이름·사진(있는 경우), 설정한 닉네임</dd>
+      <dt>보유 기간</dt><dd>Firebase Authentication에 저장된 계정 정보는 해당 앱 계정을 삭제할 때까지 보관해요. 로그아웃해도 계정은 유지돼요.</dd></dl>
+      <p>동의를 거부할 수 있어요. 이 경우 Google 로그인은 이용할 수 없고 게스트로 이용할 수 있어요.</p>
+      <div class="btn-row"><button class="btn btn-secondary" type="button" data-cancel>취소</button>
+      <button class="btn btn-primary" type="button" data-accept>동의하고 계속</button></div>`;
+    dialog.addEventListener("close", () => dialog.remove(), { once: true });
+    dialog.querySelector("[data-cancel]").onclick = () => dialog.close();
+    dialog.querySelector("[data-accept]").onclick = () => { dialog.close(); next(); };
+    document.body.append(dialog);
+    dialog.showModal();
+  }
+
+  function consentKey(uid) { return "countercue.account-consent." + uid; }
+  function recordConsent(user) {
+    if (user) {
+      try { localStorage.setItem(consentKey(user.uid), consentVersion); } catch {}
+    }
+  }
   async function submitAccountAction(kind) {
     if (Account.status !== "ready" || accountForm.busy) return;
     const user = Account.user;
+    const fromEntry = state.view === "entry";
     const nickname = (accountForm.draft ?? user?.displayName ?? "").trim();
     accountForm.error = "";
-    if (kind === "nickname" && (!nickname || Array.from(nickname).length > 20)) {
-      accountForm.error = "닉네임을 1~20자로 입력해 주세요.";
-      refreshAccountScreen();
-      document.getElementById("account-nickname")?.focus();
-      return;
+    if (kind === "nickname") {
+      accountForm.nicknameError = validateNickname(nickname);
+      if (accountForm.nicknameError) {
+        refreshAccountScreen();
+        document.getElementById("account-nickname")?.focus();
+        return;
+      }
     }
     accountForm.busy = kind;
     refreshAccountScreen();
     try {
-      if (kind === "login") {
-        await Account.signIn();
+      if (kind === "login" || kind === "switch") {
+        const result = await Account.signIn();
+        recordConsent(result.user);
+        if (kind === "login") continueFromEntry();
       } else if (kind === "nickname") {
         await Account.saveNickname(user.uid, nickname);
         if (Account.user?.uid === user.uid) {
@@ -1884,6 +2067,15 @@
         }
       } else {
         await Account.signOut();
+        if (fromEntry) {
+          continueFromEntry();
+        } else {
+          rememberEntryCompletion(false);
+          state.view = "entry";
+          state.tab = "work";
+          pageScroll(0);
+          showLaunchIntro();
+        }
       }
     } catch (error) {
       if (user?.uid === Account.user?.uid) accountForm.error = accountError(error);
@@ -1893,27 +2085,61 @@
     }
   }
 
+  function accountDisplayName() {
+    if (Account.user) return Account.user.displayName || "Google 사용자";
+    return Account.status === "loading" ? "계정 확인 중…" : "Guest";
+  }
+
+  function renderSignedInAccount(user, busy) {
+    const value = accountForm.draft ?? user.displayName ?? "";
+    return `<form id="account-profile-form" class="account-profile-form">
+      <button type="button" class="settings-profile-avatar account-intro-avatar account-avatar-edit"
+        data-action="preview-avatar-edit" aria-label="프로필 아이콘 변경, 업데이트 예정">
+        ${icon("profile")}
+        <span class="account-avatar-badge" aria-hidden="true">${icon("pencil")}</span>
+        <span class="account-avatar-veil" aria-hidden="true">${icon("pencil")}</span>
+      </button>
+      <label class="account-field-label" for="account-nickname">닉네임</label>
+      <div class="nickname-controls">
+        <input id="account-nickname" name="nickname" autocomplete="nickname" value="${esc(value)}"
+          placeholder="앱에서 쓸 이름" aria-describedby="nickname-error"
+          aria-invalid="${Boolean(accountForm.nicknameError)}" ${busy ? "disabled" : ""}>
+        <button type="submit" class="btn btn-primary" ${busy || accountForm.nicknameError || value.trim() === (user.displayName || "") ? "disabled" : ""}>${busy === "nickname" ? "저장 중" : "저장"}</button>
+      </div>
+      <p id="nickname-error" class="nickname-error" aria-live="polite">${esc(accountForm.nicknameError)}</p>
+    </form>
+    <details class="account-group" data-account-login ${accountForm.loginExpanded ? "open" : ""}>
+      <summary class="account-group-toggle">
+        <span class="account-group-icon">${icon("gear")}</span>
+        <strong class="account-group-title">로그인 계정</strong>
+        ${icon("down")}
+      </summary>
+      <div class="account-group-body">
+        <div class="account-current-login">
+          <span class="account-provider-mark" aria-hidden="true">${GOOGLE_MARK}</span>
+          <div class="account-provider-copy">
+            <strong>Google 계정</strong>
+            <p class="account-email">${esc(user.email || "")}</p>
+          </div>
+        </div>
+        <div class="account-actions">
+          <button type="button" class="btn account-switch" data-action="account-switch" ${busy ? "disabled" : ""}>
+            ${icon("switchAccount")} ${busy === "switch" ? "전환 중…" : "계정 전환"}
+          </button>
+          <button type="button" class="btn account-logout" data-action="account-logout" ${busy ? "disabled" : ""}>
+            ${icon("logout")} ${busy === "logout" ? "로그아웃 중…" : "로그아웃"}
+          </button>
+        </div>
+      </div>
+    </details>`;
+  }
+
   function renderAccount() {
     const user = Account.user;
     const busy = accountForm.busy;
     let content;
     if (user) {
-      const value = accountForm.draft ?? user.displayName ?? "";
-      content = `<p class="section-label">프로필</p>
-        <form id="account-profile-form" class="account-panel">
-          <label class="account-field-label" for="account-nickname">닉네임</label>
-          <div class="nickname-controls">
-            <input id="account-nickname" name="nickname" autocomplete="nickname" value="${esc(value)}"
-              placeholder="앱에서 쓸 이름" aria-describedby="nickname-help" ${busy ? "disabled" : ""}>
-            <button type="submit" class="btn btn-primary" ${busy || value.trim() === (user.displayName || "") ? "disabled" : ""}>${busy === "nickname" ? "저장 중" : "저장"}</button>
-          </div>
-          <p id="nickname-help" class="account-hint">Counter Cue에서 사용할 이름을 1~20자로 정해 주세요.</p>
-        </form>
-        <p class="section-label">로그인 계정 관리</p>
-        <div class="account-panel account-identity">
-          <div><strong>Google 계정</strong><p class="account-email">${esc(user.email || "")}</p></div>
-          <button type="button" class="account-logout" data-action="account-logout" ${busy ? "disabled" : ""}>${busy === "logout" ? "로그아웃 중" : "로그아웃"}</button>
-        </div>`;
+      content = renderSignedInAccount(user, busy);
     } else {
       const ready = Account.status === "ready" && !busy;
       const hint = {
@@ -1922,19 +2148,22 @@
         offline: "로그인 연결을 불러오지 못했어요.",
         ready: "로그인하고 앱에서 쓸 닉네임을 정해 보세요.",
       }[Account.status] || "";
-      content = `<p class="section-label">로그인 계정 관리</p>
-        <div class="account-panel">
+      content = `<div class="account-panel">
           <button type="button" class="google-signin" data-action="account-login" ${ready ? "" : "disabled"}>
-            <svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true"><path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.91c1.7-1.57 2.69-3.88 2.69-6.62Z"/><path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.91-2.26c-.81.54-1.85.86-3.05.86-2.34 0-4.33-1.58-5.04-3.71H.96v2.33A9 9 0 0 0 9 18Z"/><path fill="#FBBC05" d="M3.96 10.71A5.4 5.4 0 0 1 3.68 9c0-.6.1-1.17.28-1.71V4.96H.96A9 9 0 0 0 0 9c0 1.45.35 2.82.96 4.04l3-2.33Z"/><path fill="#EA4335" d="M9 3.58c1.32 0 2.51.46 3.45 1.35l2.58-2.58A8.65 8.65 0 0 0 9 0 9 9 0 0 0 .96 4.96l3 2.33A5.41 5.41 0 0 1 9 3.58Z"/></svg>
+            ${GOOGLE_MARK}
             ${busy === "login" ? "로그인 중…" : "Google 계정으로 로그인"}
           </button>
           <p class="account-hint">${hint}</p>
-          ${Account.status === "offline" ? '<button type="button" class="account-logout" data-action="account-retry">다시 연결</button>' : ""}
+          ${Account.status === "offline" ? '<button type="button" class="account-retry" data-action="account-retry">다시 연결</button>' : ""}
         </div>`;
     }
     return `<div class="page account-page">
       <button type="button" class="back-link" data-action="account-back">← 설정</button>
-      <h1 class="page-title">계정 설정</h1>
+      <h1 class="page-title">프로필 · 계정 관리</h1>
+      ${user ? "" : `<div class="account-intro">
+        <span class="settings-profile-avatar account-intro-avatar" aria-hidden="true">${icon("profile")}</span>
+        <h2 class="account-intro-name">${esc(accountDisplayName())}</h2>
+      </div>`}
       ${content}
       ${accountForm.error ? `<p class="account-error" role="alert">${esc(accountForm.error)}</p>` : ""}
       <p class="account-local-note">즐겨찾기와 연습 기록은 이 기기에 저장돼요.</p>
@@ -1946,7 +2175,7 @@
       <button type="button" class="back-link" data-action="inquiry-back">← 설정</button>
       <h1 class="page-title">문의하기</h1>
       <div class="settings-list settings-list-compact" style="margin-top:12px">
-        <button type="button" class="settings-row settings-row-compact settings-row-btn" data-action="show-update-planned">
+        <button type="button" class="settings-row settings-row-compact settings-row-btn" data-action="open-direct-inquiry">
           <div class="label">1:1 문의</div>
           <span class="chev">›</span>
         </button>
@@ -1956,6 +2185,27 @@
         </button>
       </div>
     </div>`;
+  }
+
+  function renderDirectInquiry() {
+    return `<main class="page direct-inquiry" aria-labelledby="direct-inquiry-title">
+      <button type="button" class="back-link" data-action="direct-inquiry-back">← 문의하기</button>
+      <h1 class="page-title" id="direct-inquiry-title" tabindex="-1">1:1 문의</h1>
+      <form id="direct-inquiry-form">
+        <div class="direct-inquiry-fields">
+          <label class="field-label" for="direct-inquiry-email">이메일 (선택)</label>
+          <input id="direct-inquiry-email" name="email" type="email" autocomplete="email"
+            placeholder="example@email.com">
+          <label class="field-label" for="direct-inquiry-message">문의 내용</label>
+          <textarea id="direct-inquiry-message" name="message" rows="5" required placeholder="궁금한 점을 알려 주세요."></textarea>
+        </div>
+        <p class="direct-inquiry-error" role="alert"></p>
+        <div class="direct-inquiry-actions">
+          <button type="submit" class="btn btn-primary" aria-describedby="direct-inquiry-status" disabled>제출하기</button>
+          <p class="submission-note" id="direct-inquiry-status">${SUPPORT_STORAGE_NOTE}</p>
+        </div>
+      </form>
+    </main>`;
   }
 
   const accentLabels = { us: "미국", gb: "영국", au: "호주" };
@@ -1970,40 +2220,31 @@
 
   function renderVoiceSettings() {
     const prefs = Speech.getPrefs();
+    const summary = `${accentLabels[prefs.accent] || "미국"}식 · ${genderLabels[prefs.gender] || "여성"}`;
     return `<section class="voice-settings" aria-label="음성 설정">
-      <div class="voice-heading">
-        <button type="button" class="voice-toggle" data-action="toggle-voice-settings" aria-expanded="${state.voiceExpanded}" aria-controls="voice-options">
-          <span class="voice-icon">${icon("speaker")}</span>
-          <span class="voice-heading-copy"><strong>음성 설정</strong>
-            <span>${accentLabels[prefs.accent] || "미국"}식 · ${genderLabels[prefs.gender] || "여성"}</span></span>
-          ${icon("down")}
-        </button>
-        <button type="button" class="voice-sample" data-action="preview-voice">${icon("play")}미리 듣기</button>
-      </div>
+      <button type="button" class="voice-toggle" data-action="toggle-voice-settings" aria-expanded="${state.voiceExpanded}" aria-controls="voice-options">
+        <span class="voice-icon">${icon("speaker")}</span>
+        <strong>음성 설정</strong>
+        <span class="voice-summary">${summary}</span>
+        ${icon("down")}
+      </button>
       <div id="voice-options" class="voice-fields" ${state.voiceExpanded ? "" : "hidden"}>
         ${voiceOptions("accent", "영어 억양", accentLabels, prefs.accent)}
         ${voiceOptions("gender", "목소리", genderLabels, prefs.gender)}
+        <button type="button" class="btn voice-sample" data-action="preview-voice">${icon("play")}미리 듣기</button>
       </div>
     </section>`;
   }
 
   function renderSettings() {
     if (Account.status === "idle") Account.connect();
-    const name = Account.user ? (Account.user.displayName || "Google 사용자") : (Account.status === "loading" ? "계정 확인 중…" : "게스트");
-    return `<div class="page tab-home">
+    const name = accountDisplayName();
+    return `<div class="page tab-home settings-home">
       <h1 class="page-title">설정</h1>
       <button type="button" class="settings-profile" data-action="open-account">
-        <div class="settings-profile-avatar" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.6">
-            <circle cx="12" cy="8" r="3.5"/>
-            <path d="M5 19c1.8-3.2 4-4.5 7-4.5s5.2 1.3 7 4.5" stroke-linecap="round"/>
-          </svg>
-        </div>
-        <div class="settings-profile-text">
-          <div class="settings-profile-name">${esc(name)}</div>
-          <div class="settings-profile-link">${Account.user ? "프로필 · 로그인 계정 관리" : "로그인 및 계정 설정"}</div>
-        </div>
-        <span class="settings-profile-arrow">${icon("chevron")}</span>
+        <span class="settings-profile-avatar" aria-hidden="true">${icon("profile")}</span>
+        <span class="settings-profile-name">${esc(name)}</span>
+        <span class="settings-profile-link">계정 관리 ${icon("chevron")}</span>
       </button>
 
       ${renderVoiceSettings()}
@@ -2019,7 +2260,7 @@
         </button>
       </div>
       <ul class="notice settings-notice" aria-label="이용 안내">
-        <li>손님 말 듣기는 브라우저 음성 인식을 사용합니다. 앱에는 음성이나 인식한 문장을 저장하지 않습니다.</li>
+        <li>‘손님 말로 답변 찾기’는 브라우저 음성 인식을 사용합니다. 앱에는 음성이나 인식한 문장을 저장하지 않습니다.</li>
         <li>환불·재고·알레르기 안전은 앱이&nbsp;보장하지&nbsp;않습니다.</li>
       </ul>
       <footer class="settings-brand">
@@ -2259,34 +2500,24 @@
     ${r.error ? `<p class="hint-inline report-error" role="alert">${esc(r.error)}</p>` : ""}
     <div class="btn-row">
       <button type="button" class="btn btn-secondary" data-action="report-close">취소</button>
-      <button type="button" class="btn btn-primary" data-action="report-submit" ${r.type ? "" : "disabled"}>제출</button>
-    </div>`;
+      <button type="button" class="btn btn-primary" data-action="report-submit" aria-describedby="report-storage-note" ${r.type ? "" : "disabled"}>제출하기</button>
+    </div>
+    <p class="submission-note" id="report-storage-note">${SUPPORT_STORAGE_NOTE}</p>`;
   }
 
   function renderReportPage() {
-    const r = state.report;
     return `<main class="page report-page" aria-labelledby="report-title">
       <button type="button" class="back-link" data-action="report-close">← 문의하기</button>
       <h1 class="page-title" id="report-title" tabindex="-1">오류 신고</h1>
-      ${r.done ? `
-        <h2 class="report-confirmation" tabindex="-1">이 기기에 저장했어요</h2>
-        <p class="page-sub">신고 번호 ${esc(r.savedId)}</p>
-        <div class="btn-row">
-          <button type="button" class="btn btn-primary" data-action="report-close">완료</button>
-        </div>
-      ` : renderReportForm(r)}
+      ${renderReportForm(state.report)}
     </main>`;
   }
 
   function renderReportModal() {
-    const r = state.report;
     return `<div class="modal-back" data-action="report-close">
       <div class="modal report-modal" role="dialog" aria-modal="true" aria-labelledby="report-modal-title">
-        <h3 id="report-modal-title">${r.done ? "접수됐어요" : "오류 신고"}</h3>
-        ${r.done ? `
-          <p>이 기기에 저장했어요. 신고 번호는 ${esc(r.savedId)}입니다.</p>
-          <button type="button" class="btn btn-primary" data-action="report-close">닫기</button>
-        ` : renderReportForm(r)}
+        <h3 id="report-modal-title">오류 신고</h3>
+        ${renderReportForm(state.report)}
       </div>
     </div>`;
   }
@@ -2300,7 +2531,7 @@
       sentence = cur ? cur.phrase.en : sentence;
       feedback = cur ? cur.phrase.ko : feedback;
     }
-    state.report = { source, sentence, feedback, type: "", note: "", done: false, error: "", savedId: "" };
+    state.report = { source, sentence, feedback, type: "", note: "", error: "" };
     if (source === "inquiry") state.view = "report";
     render();
     if (state.view === "report") document.getElementById("report-title")?.focus();
@@ -2308,11 +2539,11 @@
 
   function submitReport() {
     const r = state.report;
-    if (!r || !r.type || r.done) return;
+    if (!r || !r.type) return;
     const noteEl = document.getElementById("report-note");
     if (noteEl) r.note = noteEl.value;
     try {
-      const saved = Store.addReport({
+      Store.addReport({
         type: r.type,
         note: r.note,
         source: r.source,
@@ -2320,20 +2551,22 @@
         feedback: r.feedback,
         voice: r.type === "voice" ? voiceSnapshot() : null,
       });
-      r.done = true;
-      r.savedId = saved.id;
-      r.error = "";
+    } catch {
+      r.error = SUPPORT_SAVE_ERROR;
       render();
-      if (state.view === "report") appEl.querySelector(".report-confirmation")?.focus();
-    } catch (e) {
-      r.error = "접수하지 못했습니다. 다시 시도해 주세요.";
-      render();
+      return;
     }
+
+    const isReportPage = state.view === "report";
+    state.report = isReportPage ? { ...r, type: "", note: "", error: "" } : null;
+    render();
+    if (isReportPage) document.getElementById("report-title")?.focus({ preventScroll: true });
+    toast(SUPPORT_SUBMITTED);
   }
 
   function render() {
     const id = industryId();
-    if (!id && state.view !== "onboarding") {
+    if (!id && state.view !== "entry" && state.view !== "onboarding") {
       state.view = "onboarding";
     }
 
@@ -2344,12 +2577,16 @@
     }
 
     let main = "";
-    if (state.view === "onboarding") {
+    if (state.view === "entry") {
+      main = renderFirstEntry();
+    } else if (state.view === "onboarding") {
       main = renderOnboarding();
     } else if (state.view === "account") {
       main = renderAccount();
     } else if (state.view === "inquiry") {
       main = renderInquiry();
+    } else if (state.view === "direct-inquiry") {
+      main = renderDirectInquiry();
     } else if (state.view === "report") {
       main = renderReportPage();
     } else if (state.view === "guest-advice" && state.tab === "work") {
@@ -2377,6 +2614,7 @@
     if (log) log.scrollTop = log.scrollHeight;
 
     bind();
+    startFavoriteCue();
   }
 
   function deleteSwipedEntry(row, keyboard) {
@@ -2478,13 +2716,51 @@
     });
   }
 
+  function bindDirectInquiry(form) {
+    const { email, message } = form.elements;
+    const submit = form.querySelector('button[type="submit"]');
+    const error = form.querySelector(".direct-inquiry-error");
+    form.addEventListener("input", () => {
+      submit.disabled = !message.value.trim();
+      error.textContent = "";
+    });
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      if (!message.value.trim()) return;
+      try {
+        Store.addInquiry({ email: email.value, message: message.value });
+      } catch {
+        error.textContent = SUPPORT_SAVE_ERROR;
+        return;
+      }
+      form.reset();
+      submit.disabled = true;
+      error.textContent = "";
+      toast(SUPPORT_SUBMITTED);
+    });
+  }
+
   function bind() {
+    const inquiryForm = document.getElementById("direct-inquiry-form");
+    if (inquiryForm) bindDirectInquiry(inquiryForm);
+
+    const loginDetails = appEl.querySelector("[data-account-login]");
+    loginDetails?.addEventListener("toggle", () => {
+      if (loginDetails.isConnected) accountForm.loginExpanded = loginDetails.open;
+    });
+
     const profile = document.getElementById("account-profile-form");
     if (profile) {
       const input = profile.elements.nickname;
+      const saveButton = profile.querySelector('button[type="submit"]');
+      const warning = profile.querySelector("#nickname-error");
       input.addEventListener("input", () => {
         accountForm.draft = input.value;
-        profile.querySelector("button").disabled = input.value.trim() === (Account.user?.displayName || "");
+        const nickname = input.value.trim();
+        accountForm.nicknameError = nickname ? validateNickname(nickname) : "";
+        input.setAttribute("aria-invalid", String(Boolean(accountForm.nicknameError)));
+        if (warning.textContent !== accountForm.nicknameError) warning.textContent = accountForm.nicknameError;
+        saveButton.disabled = Boolean(accountForm.nicknameError) || nickname === (Account.user?.displayName || "");
         if (accountForm.error) {
           accountForm.error = "";
           appEl.querySelector(".account-error")?.remove();
@@ -2762,6 +3038,7 @@
         render();
       },
       "preview-voice": () => {
+        if (!state.voiceExpanded) return;
         Speech.speak("Just to confirm — one iced americano, right?", (err) => toast(err));
       },
       "practice-send": () => {
@@ -2814,11 +3091,31 @@
         if (busy || state.listening) return;
         practiceReviewFor(state.custom || state.practiceSession)?.accept();
       },
-      "account-login": () => submitAccountAction("login"),
-      "account-logout": () => submitAccountAction("logout"),
+      "entry-google": () => {
+        if (Account.user) {
+          const user = Account.user;
+          let accepted = false;
+          try { accepted = localStorage.getItem(consentKey(user.uid)) === consentVersion; } catch {}
+          if (accepted) continueFromEntry();
+          else accountConsent(() => { if (Account.user?.uid === user.uid) { recordConsent(user); continueFromEntry(); } });
+        }
+        else accountConsent(() => submitAccountAction("login"));
+      },
+      "entry-guest": () => {
+        if (Account.user) submitAccountAction("logout");
+        else continueFromEntry();
+      },
+      "account-login": () => accountConsent(() => submitAccountAction("login")),
+      "account-switch": () => accountConsent(() => submitAccountAction("switch")),
+      "account-logout": () => showConfirm({
+        title: "로그아웃할까요?",
+        body: "다시 로그인하거나 게스트로 계속할 수 있어요.",
+        okLabel: "로그아웃",
+        onOk: () => submitAccountAction("logout"),
+      }),
       "account-retry": () => {
         Account.connect();
-        render();
+        refreshAccountScreen();
       },
       "toggle-voice-settings": (button) => {
         state.voiceExpanded = !state.voiceExpanded;
@@ -2826,6 +3123,8 @@
         document.getElementById("voice-options").hidden = !state.voiceExpanded;
       },
       "open-account": () => {
+        accountForm.loginExpanded = false;
+        accountForm.nicknameError = "";
         accountForm.draft = null;
         accountForm.error = "";
         state.view = "account";
@@ -2839,6 +3138,17 @@
       "open-inquiry": () => {
         state.view = "inquiry";
         render();
+      },
+      "open-direct-inquiry": () => {
+        state.view = "direct-inquiry";
+        render();
+        pageScroll(0);
+        document.getElementById("direct-inquiry-title")?.focus();
+      },
+      "direct-inquiry-back": () => {
+        state.view = "inquiry";
+        render();
+        appEl.querySelector('[data-action="open-direct-inquiry"]')?.focus();
       },
       "inquiry-back": () => {
         state.view = "home";
@@ -2911,6 +3221,12 @@
         appEl.querySelector('[data-report-type][aria-pressed="true"]')?.focus();
       },
       "report-submit": () => submitReport(),
+      "preview-avatar-edit": (button) => {
+        button.classList.add("is-previewing");
+        clearTimeout(avatarEditTimer);
+        avatarEditTimer = setTimeout(() => button.classList.remove("is-previewing"), 550);
+        toast("업데이트 예정");
+      },
       "show-update-planned": () => toast("업데이트 예정"),
       "clear-data": () => {
         showConfirm({
@@ -2985,8 +3301,10 @@
   Speech.setPrefs(Store.getVoicePrefs());
   state.phraseFilter = industryId() || "cafe";
 
-  if (!industryId()) state.view = "onboarding";
-  else state.view = "home";
+  const { entryCompleted, chooseIndustryAgain } = Store.read();
+  if (entryCompleted !== true) state.view = "entry";
+  else state.view = industryId() && !chooseIndustryAgain ? "home" : "onboarding";
   Speech.refreshVoices();
+  favoriteCueMotion.addEventListener("change", startFavoriteCue);
   showLaunchIntro();
 })();
