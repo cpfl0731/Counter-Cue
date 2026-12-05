@@ -363,9 +363,16 @@ window.OOS_PRACTICE = (function () {
       { en: "Hi, do you have a table near the window?", ko: "창가 자리 있나요?" },
     ],
     "rest-order": [
-      { en: "Hi, we'd like to order, please.", ko: "안녕하세요. 주문할게요." },
-      { en: "Can we get this without onions?", ko: "양파 빼 주실 수 있나요?" },
-      { en: "Excuse me, is this spicy?", ko: "저기요, 이거 매운가요?" },
+      {
+        en: "Hi, we'd like to order, please.",
+        ko: "안녕하세요. 주문할게요.",
+        guestIntent: "The guest wants the noodles with no special prep. If asked whether they would like anything else, ask for a side of rice. If asked about ingredients or prep, say the noodles are fine as they come.",
+      },
+      {
+        en: "We're ready to order.",
+        ko: "주문할게요.",
+        guestIntent: "The guest wants pasta and has no special prep requests. If asked before the order goes in whether anything else is needed, say no, thanks.",
+      },
     ],
     "rest-split-bill": [
       {
@@ -491,7 +498,6 @@ window.OOS_PRACTICE = (function () {
     "cafe-here-or-go": [["One iced Americano, please.", "아이스 아메리카노 한 잔 주세요."], ["Could I get an iced Americano?", "아이스 아메리카노 한 잔 주실 수 있나요?"]],
     "cvs-promo": [["Is this part of the sale?", "이것도 할인 대상인가요?"], ["Does the discount apply to this one?", "이 제품도 할인되나요?"]],
     "rest-seating": [["Do you have a table for two?", "두 명 자리 있나요?"], ["Could the two of us sit down now?", "저희 둘 지금 앉을 수 있을까요?"]],
-    "rest-order": [["Could we order now, please?", "지금 주문해도 될까요?"], ["We're ready to order.", "주문할게요."]],
     "rest-split-bill": [["Could we pay separately?", "따로 계산해도 될까요?"], ["Can we get separate checks?", "계산서 따로 받을 수 있나요?"]],
     "beauty-taxfree": [["Can I get a tax refund on this?", "이거 세금 환급을 받을 수 있나요?"], ["Is this eligible for tax-free shopping?", "이거 면세 대상인가요?"]],
     "beauty-tester": [["Can I try this foundation before I buy it?", "이 파운데이션 사기 전에 발라 볼 수 있나요?"], ["Do you have a tester for this foundation?", "이 파운데이션 테스터 있나요?"]],
@@ -589,7 +595,7 @@ window.OOS_PRACTICE = (function () {
     const steps = [];
     let nodeId = seed?.nodeId || sit.start;
     const nodes = Object.values(sit.nodes);
-    const maxSteps = nodes.some((node) => node.checkResults?.length) ? nodes.length : 3;
+    const maxSteps = nodes.some((node) => node.checkResults?.length) ? nodes.length : (sit.practiceTurns ?? 3);
     const visited = new Set();
     const opener = pickGuestOpenerLocal(sit, industryId, seed);
     let prevGuest = opener.en;
@@ -894,6 +900,8 @@ window.OOS_PRACTICE = (function () {
       s1: "지금 주문하실 준비가 됐는지 물어보세요.",
       s_wait: "천천히 보시고 준비되면 불러 달라고 말해 보세요.",
       s2: "맵기나 빼야 할 재료 등 요청 사항이 있는지 물어보세요.",
+      s_extra: "주문을 마무리하기 전에 더 필요한 게 있는지 물어보세요.",
+      s_add: "추가로 요청하신 메뉴를 주문에 넣어 드리겠다고 말해 보세요.",
       s3: "확인한 요청 사항을 반영해 주문을 넣겠다고 말해 보세요.",
       s_allergy: "알려 주셔서 감사하다고 하고, 재료는 주방에 확인하겠다고 말해 보세요.",
     },

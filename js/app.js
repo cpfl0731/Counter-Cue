@@ -54,6 +54,21 @@
     return `<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name]}</svg>`;
   }
 
+  const situationArtwork = {
+    takeawayCup: '<path d="M7 7h18l-2.3 19.5a1.7 1.7 0 0 1-1.7 1.5H11a1.7 1.7 0 0 1-1.7-1.5Z" fill="#fff8e9" stroke="#a57b5b"/><path d="M7.8 13h16.4l-1 8H8.8Z" fill="#c98a57"/><path d="M10 7V5a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v2" fill="#447e68"/><rect x="5.5" y="6" width="21" height="4" rx="1.6" fill="#447e68"/><circle cx="16" cy="17" r="1.8" fill="#fff3d6"/>',
+    billClipboard: '<rect x="5.5" y="5" width="21" height="24" rx="3.5" fill="#8e583b"/><path d="M9 8h14v16l-2 2-2.5-1.4L16 26l-2.5-1.4L11 26l-2-2Z" fill="#fffdf5"/><rect x="11" y="3.5" width="10" height="5.5" rx="1.8" fill="#d9a578"/><path d="M12 13h8m-8 4h8m-8 4h5" stroke="#846951" stroke-width="1.5" stroke-linecap="round"/>',
+    orderNotes: '<rect x="5" y="4" width="20" height="25" rx="3.3" fill="#fffdf5" stroke="#aa8b68" stroke-width="1.2"/><path d="M10 10h10m-10 5h10m-10 5h8m-8 5h5" stroke="#aa8b68" stroke-width="1.5" stroke-linecap="round"/><path d="m19 21 7.9-10a1.8 1.8 0 0 1 2.8 2.2l-7.9 10-3.3 1.4Z" fill="#da9453" stroke="#805b42" stroke-linejoin="round"/>',
+    leftoverBag: '<path d="M7 12V6a2 2 0 0 1 2-2h3a1.5 1.5 0 0 1 1.5 1.5V9h5V5.5A1.5 1.5 0 0 1 20 4h3a2 2 0 0 1 2 2v6l2 11.7a4 4 0 0 1-4 4.7H9a4 4 0 0 1-4-4.7Z" fill="#fffdf8" stroke="#a2b5ad" stroke-width="1.2" stroke-linejoin="round"/><rect x="9" y="16" width="14" height="9" rx="2.3" fill="#dfb788"/><path d="M8.5 17a1.5 1.5 0 0 1 1.5-1.5h12a1.5 1.5 0 0 1 1.5 1.5v2h-15Z" fill="#f2d7b2" stroke="#b68c64" stroke-width=".8"/><path d="m8 12 2 2m14-2-2 2M8 24l2 2m14-2-2 2" stroke="#d0ded5" stroke-width="1.1" stroke-linecap="round"/>',
+    beautyDisplay: '<rect x="3.5" y="13" width="8.5" height="7" rx="1.5" fill="#e7a3ad"/><path d="M4.2 13h7.1v2H4.2Z" fill="#bd637e"/><rect x="14" y="10" width="6.5" height="10" rx="1.5" fill="#9990ca"/><path d="M16 10V6h5m-5 2h4" stroke="#675b9d" stroke-width="1.6" stroke-linecap="round"/><path d="M24 13v-5l3-2h1v7Z" fill="#cd5975"/><rect x="23" y="12" width="6" height="8" rx="1" fill="#edb783"/><rect x="2" y="20" width="28" height="3" rx="1.5" fill="#946a56"/><path d="M5.5 23h21v4a1 1 0 0 1-1 1h-19a1 1 0 0 1-1-1Z" fill="#d6a685"/><path d="M13 25h6" stroke="#946a56" stroke-width="1.2" stroke-linecap="round"/>',
+  };
+
+  function situationIcon(value) {
+    return Object.hasOwn(situationArtwork, value)
+      ? '<svg class="situation-art" viewBox="0 0 32 32" aria-hidden="true">' + situationArtwork[value] + '</svg>'
+      : esc(value || "💬");
+  }
+
+
   const state = {
     tab: "work",
     view: "home", // home | flow | guest-advice | entry | onboarding | account | inquiry | report | favorite-situations | favorite-situation | guest-practice-history | guest-practice-all
@@ -1143,7 +1158,7 @@
 
     function sitBtn(s) {
       return `<button type="button" class="situation-btn" data-situation="${s.id}">
-        <span class="ico" aria-hidden="true">${s.icon}</span>
+        <span class="ico" aria-hidden="true">${situationIcon(s.icon)}</span>
         <span class="label">${esc(s.title)}</span>
         <span class="chev" aria-hidden="true">›</span>
       </button>`;
@@ -1414,7 +1429,7 @@
   }
 
   function favoriteSituationIcon(group) {
-    return `<span class="favorite-situation-icon" aria-hidden="true">${group.icon ? esc(group.icon) : icon("star")}</span>`;
+    return `<span class="favorite-situation-icon" aria-hidden="true">${group.icon ? situationIcon(group.icon) : icon("star")}</span>`;
   }
 
   function cueMascotHtml(className, size, label = "") {
@@ -1423,7 +1438,7 @@
     const ink = "#15150f";
     const yellow = "#ffe500";
     const wing = `<g class="cue-wing"><g transform="${scale}">
-      <path d="M200 520C174 480 130 482 107 517C70 576 95 713 156 762C187 789 219 786 241 758L267 685Z"
+      <path d="M270 510C232 544 210 527 200 520C174 480 130 482 107 517C70 576 95 713 156 762C187 789 219 786 241 758C279 709 315 602 292 532Q285 509 270 510Z"
         fill="#60bb6a" stroke="${ink}" stroke-width="32" stroke-linejoin="round"/>
     </g></g>`;
     return `<svg class="${className}" viewBox="0 0 120 120" width="${size}" height="${size}" ${accessibility} focusable="false">
@@ -1952,7 +1967,7 @@
 
     function practiceSituationButton(situation) {
       return `<button type="button" class="situation-btn" data-practice-start="${esc(situation.id)}" ${state.practiceLaunch ? "disabled" : ""}>
-        <span class="ico" aria-hidden="true">${situation.icon || "💬"}</span>
+        <span class="ico" aria-hidden="true">${situationIcon(situation.icon)}</span>
         <span class="label">${esc(situation.title)}</span>
         <span class="chev" aria-hidden="true">›</span>
       </button>`;
@@ -2085,6 +2100,38 @@
     return Account.status === "loading" ? "계정 확인 중…" : "Guest";
   }
 
+  function showAccountActions() {
+    if (!Account.user || accountForm.busy || document.getElementById("account-actions")) return;
+    const dialog = document.createElement("dialog");
+    dialog.id = "account-actions";
+    dialog.className = "popup-card account-actions";
+    dialog.setAttribute("aria-labelledby", "account-actions-title");
+    dialog.innerHTML = `<h2 id="account-actions-title">로그인 계정</h2>
+      <button type="button" class="account-action account-switch" data-account-switch>
+        ${icon("switchAccount")} 계정 전환
+      </button>
+      <button type="button" class="account-action account-logout" data-account-logout>
+        ${icon("logout")} 로그아웃
+      </button>
+      <form method="dialog"><button type="submit" class="btn btn-secondary">닫기</button></form>`;
+    dialog.addEventListener("close", () => dialog.remove(), { once: true });
+    dialog.querySelector("[data-account-switch]").onclick = () => {
+      dialog.close();
+      accountConsent(() => submitAccountAction("switch"));
+    };
+    dialog.querySelector("[data-account-logout]").onclick = () => {
+      dialog.close();
+      showConfirm({
+        title: "로그아웃할까요?",
+        body: "다시 로그인하거나 게스트로 계속할 수 있어요.",
+        okLabel: "로그아웃",
+        onOk: () => submitAccountAction("logout"),
+      });
+    };
+    document.body.append(dialog);
+    dialog.showModal();
+  }
+
   function renderSignedInAccount(user, busy) {
     const value = accountForm.draft ?? user.displayName ?? "";
     return `<form id="account-profile-form" class="account-profile-form">
@@ -2103,23 +2150,15 @@
       </div>
       <p id="nickname-error" class="nickname-error" aria-live="polite">${esc(accountForm.nicknameError)}</p>
     </form>
-    <section class="account-group" aria-labelledby="login-account-title">
-        <div class="account-current-login">
-          <span class="account-provider-mark" role="img" aria-label="Google">${GOOGLE_MARK}</span>
-          <div class="account-provider-copy">
-            <h2 id="login-account-title">로그인 계정</h2>
-            <p class="account-email">${esc(user.email || "Google 계정")}</p>
-          </div>
-        </div>
-        <div class="account-actions">
-          <button type="button" class="btn account-switch" data-action="account-switch" ${busy ? "disabled" : ""}>
-            ${icon("switchAccount")} ${busy === "switch" ? "전환 중…" : "계정 전환"}
-          </button>
-          <button type="button" class="btn account-logout" data-action="account-logout" ${busy ? "disabled" : ""}>
-            ${icon("logout")} ${busy === "logout" ? "로그아웃 중…" : "로그아웃"}
-          </button>
-        </div>
-    </section>`;
+    <button type="button" class="account-group account-current-login" data-action="account-options"
+      aria-haspopup="dialog" ${busy ? "disabled" : ""}>
+      <span class="account-provider-mark" role="img" aria-label="Google">${GOOGLE_MARK}</span>
+      <span class="account-provider-copy">
+        <span class="account-provider-title">로그인 계정</span>
+        <span class="account-email">${esc(user.email || "Google 계정")}</span>
+      </span>
+      ${icon("chevron")}
+    </button>`;
   }
 
   function renderAccount() {
@@ -2252,7 +2291,6 @@
         <li>환불·재고·알레르기 안전은 앱이&nbsp;보장하지&nbsp;않습니다.</li>
       </ul>
       <footer class="settings-brand">
-        ${cueMascotHtml("settings-mascot", 40, "앵무새 큐")}
         <div class="brand-text">
           <span class="brand-name" lang="en">${BRAND_WORDMARK}</span>
           <span class="brand-tag">${BRAND_TAGLINE}</span>
@@ -2482,6 +2520,7 @@
     <div class="chip-row" role="group" aria-label="오류 유형">
       <button type="button" class="choice-chip ${r.type === "expression" ? "is-on" : ""}" data-action="report-type" data-report-type="expression" aria-pressed="${r.type === "expression"}">표현·철자 오류</button>
       <button type="button" class="choice-chip ${r.type === "voice" ? "is-on" : ""}" data-action="report-type" data-report-type="voice" aria-pressed="${r.type === "voice"}">음성·발음 오류</button>
+      <button type="button" class="choice-chip ${r.type === "other" ? "is-on" : ""}" data-action="report-type" data-report-type="other" aria-pressed="${r.type === "other"}">기타 오류</button>
     </div>
     <label class="field-label" for="report-note">설명 (선택)</label>
     <textarea id="report-note" rows="3" placeholder="어색하게 느껴진 부분이 있다면 편하게 알려주세요.">${esc(r.note || "")}</textarea>
@@ -3018,7 +3057,13 @@
       },
       "preview-voice": () => {
         if (!state.voiceExpanded) return;
-        Speech.speak("Just to confirm — one iced americano, right?", (err) => toast(err));
+        if (Speech.isPlaying()) {
+          toast("잠시만 기다려주세요");
+          return;
+        }
+        Speech.speak("Just to confirm — one iced americano, right?", (err) => toast(err), undefined, {
+          onFallback: () => toast("이 기기에서는 기본 영어 음성으로 들려 드려요."),
+        });
       },
       "practice-send": () => {
         const input = document.getElementById("practice-input");
@@ -3085,13 +3130,7 @@
         else continueFromEntry();
       },
       "account-login": () => accountConsent(() => submitAccountAction("login")),
-      "account-switch": () => accountConsent(() => submitAccountAction("switch")),
-      "account-logout": () => showConfirm({
-        title: "로그아웃할까요?",
-        body: "다시 로그인하거나 게스트로 계속할 수 있어요.",
-        okLabel: "로그아웃",
-        onOk: () => submitAccountAction("logout"),
-      }),
+      "account-options": () => showAccountActions(),
       "account-retry": () => {
         Account.connect();
         refreshAccountScreen();

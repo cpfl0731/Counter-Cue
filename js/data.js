@@ -527,7 +527,7 @@ window.OOS_DATA = (function () {
     {
       id: "cafe-here-or-go",
       title: "매장 이용·포장 확인",
-      icon: "🥡",
+      icon: "takeawayCup",
       industries: ["cafe"],
       start: "s1",
       nodes: {
@@ -1145,9 +1145,10 @@ window.OOS_DATA = (function () {
     {
       id: "rest-order",
       title: "주문 내용·요청 사항 확인",
-      icon: "📝",
+      icon: "orderNotes",
       industries: ["restaurant"],
       start: "s1",
+      practiceTurns: 4,
       nodes: {
         s1: {
           en: "Are you ready to order?",
@@ -1188,8 +1189,8 @@ window.OOS_DATA = (function () {
             },
             {
               meaning: "특별한 요청은 없어요",
-              enExample: "No, that's all.",
-              next: "s3",
+              enExample: "No special requests.",
+              next: "s_extra",
             },
             {
               meaning: "알레르기라고 하셨어요",
@@ -1202,6 +1203,28 @@ window.OOS_DATA = (function () {
               next: "clarify",
             },
           ],
+        },
+        s_extra: {
+          en: "Can I get you anything else?",
+          ko: "더 필요한 것 있으세요?",
+          choices: [
+            {
+              meaning: "없어요, 이게 전부예요",
+              enExample: "No, that's everything. Thanks!",
+              next: "s3",
+            },
+            {
+              meaning: "추가로 주문할게요",
+              enExample: "Could we also get a side of rice?",
+              next: "s_add",
+            },
+          ],
+        },
+        s_add: {
+          en: "Of course. I'll add that to your order.",
+          ko: "네, 주문에 추가해 드릴게요.",
+          endStatus: "done",
+          endLabel: "응대 마침",
         },
         s3: {
           en: "Got it. I'll place your order now.",
@@ -1225,7 +1248,7 @@ window.OOS_DATA = (function () {
     {
       id: "rest-split-bill",
       title: "계산서 요청·나눠 결제",
-      icon: "🧾",
+      icon: "billClipboard",
       industries: ["restaurant"],
       start: "s1",
       nodes: {
@@ -1355,7 +1378,7 @@ window.OOS_DATA = (function () {
     {
       id: "rest-leftovers",
       title: "남은 음식 포장 요청",
-      icon: "📦",
+      icon: "leftoverBag",
       industries: ["restaurant"],
       start: "s1",
       nodes: {
@@ -1422,7 +1445,7 @@ window.OOS_DATA = (function () {
     {
       id: "beauty-location",
       title: "상품 위치·카테고리 안내",
-      icon: "🗺️",
+      icon: "beautyDisplay",
       industries: ["beauty"],
       start: "s1",
       nodes: {
@@ -2192,7 +2215,7 @@ window.OOS_DATA = (function () {
     cafe: {
       id: "cafe-change-and-takeaway",
       title: "음료 변경·포장 요청",
-      icon: "🥡",
+      icon: "takeawayCup",
       primary: ["cafe-order-change", "s_check"],
       secondary: ["cafe-here-or-go", "s2_go"],
       flag: "takeaway",

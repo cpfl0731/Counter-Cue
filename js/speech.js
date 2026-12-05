@@ -5,9 +5,11 @@
  */
 window.OOS_SPEECH = (function () {
   let cachedVoice = null;
-  let voicesReady = false;
+  let playback = null;
   let prefs = { accent: "us", gender: "female" };
 
+  const PLAYBACK_ERROR = "음성 재생에 실패했습니다. 기기 설정을 확인해 주세요.";
+  const VOICE_LANG = { us: "en-US", gb: "en-GB", au: "en-AU" };
   const ACCENT_LANG = {
     us: ["en-us", "en_us"],
     gb: ["en-gb", "en_gb", "en-uk"],
@@ -76,28 +78,27 @@ window.OOS_SPEECH = (function () {
     return prefs.accent === "au" && prefs.gender === "female";
   }
 
+  function pickAustralianFemaleVoice(voices) {
+    const candidates = voices.filter((voice) => accentScore(voice.lang, "au") === 50);
+    const femaleName = /\b(?:female|woman|catherine|karen|natasha|annette|carly|elsie|freya|joanne|kim|tina)(?:neural)?\b/i;
+    const maleName = /\b(?:male|man|lee|russell|william|darren|ken|neil|tim)(?:neural)?\b/i;
+    const ranked = candidates
+      .filter((voice) => !maleName.test(voice.name))
+      .sort((a, b) => scoreVoice(b) - scoreVoice(a));
+    return ranked.find((voice) => femaleName.test(voice.name)) || ranked[0] || null;
+  }
+
   function pickBestVoice() {
     if (!supported()) return null;
     const voices = window.speechSynthesis.getVoices() || [];
     if (!voices.length) return null;
-    if (wantsAustralianFemale()) {
-      const candidates = voices.filter((voice) => {
-        const name = voice.name || "";
-        return /^en[-_]au(?:[-_]|$)/i.test(voice.lang || "") &&
-          !/\b(?:male|man)\b/i.test(name) &&
-          /\b(?:female|woman|catherine|karen|natasha(?:neural)?|annette(?:neural)?|carly(?:neural)?|elsie(?:neural)?|freya(?:neural)?|joanne(?:neural)?|kim(?:neural)?|tina(?:neural)?)\b/i.test(name);
-      });
-      candidates.sort((a, b) => scoreVoice(b) - scoreVoice(a));
-      return candidates[0] || null;
-    }
+    if (wantsAustralianFemale()) return pickAustralianFemaleVoice(voices);
     const ranked = voices.slice().sort((a, b) => scoreVoice(b) - scoreVoice(a));
-    // If no good accent match, still return best English
-    return ranked[0] && scoreVoice(ranked[0]) > -500 ? ranked[0] : ranked.find((v) => (v.lang || "").toLowerCase().startsWith("en")) || ranked[0];
+    return ranked[0] && scoreVoice(ranked[0]) > -500 ? ranked[0] : null;
   }
 
   function refreshVoices() {
     cachedVoice = pickBestVoice();
-    voicesReady = !!(cachedVoice || (window.speechSynthesis.getVoices() || []).length);
     return cachedVoice;
   }
 
@@ -110,74 +111,90 @@ window.OOS_SPEECH = (function () {
     setTimeout(refreshVoices, 1000);
   }
 
-  function speak(text, onError, onEnd) {
+  function isPlaying() {
+    return supported() && Boolean(playback || window.speechSynthesis.speaking || window.speechSynthesis.pending);
+  }
+
+  function speak(text, onError, onEnd, { onFallback } = {}) {
     if (!text || !String(text).trim()) {
-      if (onError) onError("읽을 문장이 없습니다.");
+      onError?.("읽을 문장이 없습니다.");
       return;
     }
     if (/\{\{\w+\}\}/.test(text) || /\[[^\]]+\]/.test(text)) {
-      if (onError) onError("값이 채워지지 않은 문장은 재생하지 않습니다.");
+      onError?.("값이 채워지지 않은 문장은 재생하지 않습니다.");
       return;
     }
     if (!supported()) {
-      if (onError) onError("이 기기에서는 음성 읽기를 지원하지 않습니다.");
+      onError?.(PLAYBACK_ERROR);
       return;
     }
 
-    const run = function () {
-      try {
-        const australianFemale = wantsAustralianFemale();
-        const voice = australianFemale ? refreshVoices() : cachedVoice || refreshVoices();
-        if (australianFemale && !voice) {
-          if (onError) onError("업데이트 예정");
-          return;
-        }
-        window.speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(String(text).trim());
-        const langMap = { us: "en-US", gb: "en-GB", au: "en-AU" };
-        if (voice) {
-          u.voice = voice;
-          u.lang = australianFemale ? "en-AU" : voice.lang || langMap[prefs.accent] || "en-US";
-        } else {
-          u.lang = langMap[prefs.accent] || "en-US";
-        }
-        // Lovable site uses ~0.85 — slightly slower reads clearer for staff
-        u.rate = 0.88;
-        u.pitch = 1;
-        u.volume = 1;
-        u.onerror = function (event) {
-          if (australianFemale && ["voice-unavailable", "language-unavailable", "synthesis-unavailable"].includes(event?.error)) {
-            if (onError) onError("업데이트 예정");
-            return;
-          }
-          if (onError) onError("음성 재생에 실패했습니다. 기기 설정을 확인해 주세요.");
-        };
-        u.onend = function () {
-          if (onEnd) onEnd();
-        };
-        window.speechSynthesis.speak(u);
-      } catch (e) {
-        if (onError) onError("음성 재생에 실패했습니다.");
+    stop();
+    const synth = window.speechSynthesis;
+    const australianFemale = wantsAustralianFemale();
+    const voice = refreshVoices();
+    const language = australianFemale ? "en-AU" : voice?.lang || VOICE_LANG[prefs.accent] || "en-US";
+    const attempts = [{ voice, language }];
+    if (australianFemale) {
+      if (voice) attempts.push({ language: "en-AU" });
+      attempts.push({ language: "en-US", fallback: true });
+    }
+
+    function playAttempt(index) {
+      const attempt = attempts[index];
+      const current = { timer: null };
+      playback = current;
+
+      function finish() {
+        if (playback !== current) return false;
+        clearTimeout(current.timer);
+        playback = null;
+        return true;
       }
-    };
 
-    if (!voicesReady && !(window.speechSynthesis.getVoices() || []).length) {
-      setTimeout(function () {
-        refreshVoices();
-        run();
-      }, 300);
-      return;
+      try {
+        const utterance = new SpeechSynthesisUtterance(String(text).trim());
+        if (attempt.voice) utterance.voice = attempt.voice;
+        utterance.lang = attempt.language;
+        utterance.rate = 0.88;
+        utterance.onstart = () => {
+          if (playback !== current) return;
+          clearTimeout(current.timer);
+          if (attempt.fallback) onFallback?.();
+        };
+        utterance.onerror = ({ error } = {}) => {
+          if (!finish() || error === "canceled" || error === "interrupted") return;
+          const unavailable = ["voice-unavailable", "language-unavailable", "synthesis-unavailable"].includes(error);
+          if (unavailable && attempts[index + 1]) playAttempt(index + 1);
+          else onError?.(PLAYBACK_ERROR);
+        };
+        utterance.onend = () => {
+          if (finish()) onEnd?.();
+        };
+        current.timer = setTimeout(() => {
+          if (!finish()) return;
+          synth.cancel();
+          onError?.(PLAYBACK_ERROR);
+        }, 8000);
+        synth.speak(utterance);
+      } catch {
+        if (finish()) onError?.(PLAYBACK_ERROR);
+      }
     }
-    run();
+
+    playAttempt(0);
   }
 
   function stop() {
-    if (supported()) window.speechSynthesis.cancel();
+    if (!supported()) return;
+    clearTimeout(playback?.timer);
+    playback = null;
+    window.speechSynthesis.cancel();
   }
 
   function getVoiceLabel() {
-    const v = cachedVoice || refreshVoices();
-    return v ? v.name : wantsAustralianFemale() ? "업데이트 예정" : "기본 영어 음성";
+    const voice = cachedVoice || refreshVoices();
+    return voice?.name || (wantsAustralianFemale() ? "기기 호주 영어 음성" : "기본 영어 음성");
   }
 
   function availableAccents() {
@@ -328,6 +345,7 @@ window.OOS_SPEECH = (function () {
     supported,
     listenSupported,
     speak,
+    isPlaying,
     stop,
     listen,
     getVoiceLabel,
