@@ -1236,10 +1236,10 @@
     const finishing = Boolean(advice?.finishing);
     const label = finishing ? "답변 찾는 중…" : listening ? "듣기 끝내고 답변 보기" : advice?.transcript ? "다시 듣고 답변 찾기" : "듣기 시작";
     return `<div class="page guest-advice">
-      <button type="button" class="back-link" data-action="flow-home">${icon("back")} 응대 영어</button>
-      <h1 class="page-title">음성으로 답변 찾기</h1>
+      <button type="button" class="back-link" data-action="flow-home">${icon("back")} 이전</button>
+      <h1 class="visually-hidden">손님 말로 답변 찾기</h1>
       ${!listening && advice?.transcript ? `<section class="guest-advice-transcript guest-advice-recognized" tabindex="-1" aria-labelledby="guest-recognized-heading">
-        <h2 id="guest-recognized-heading">인식한 말</h2>
+        <h2 id="guest-recognized-heading">손님이 한 말</h2>
         <p lang="en" tabindex="0">${formatEn(advice.transcript)}</p>
       </section>` : ""}
       ${cards ? `<section class="guest-advice-replies" aria-labelledby="guest-replies-heading">
@@ -1248,7 +1248,7 @@
       </section>` : ""}
       ${listening ? `<section class="guest-advice-transcript guest-advice-capture" aria-labelledby="guest-live-heading">
         <div class="guest-advice-capture-head">
-          <h2 id="guest-live-heading">인식한 말</h2>
+          <h2 id="guest-live-heading">손님이 한 말</h2>
           <span class="guest-advice-status" role="status">${finishing ? "답변 찾는 중" : '<span class="guest-advice-recording-dot" aria-hidden="true"></span> 듣는 중'}</span>
         </div>
         <p id="guest-live-text" aria-live="polite" tabindex="0">${advice.transcript ? formatEn(advice.transcript) : "손님이 말하면 여기에 표시돼요."}</p>
