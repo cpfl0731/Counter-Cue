@@ -3,7 +3,7 @@
   const Store = window.OOS_STORE;
   const Account = window.COUNTER_CUE_ACCOUNT;
   const NICKNAME_LIMIT = 20;
-  const accountForm = { uid: null, draft: null, busy: "", error: "", nicknameError: "", loginExpanded: false };
+  const accountForm = { uid: null, draft: null, busy: "", error: "", nicknameError: "" };
   const Speech = window.OOS_SPEECH;
   const Practice = window.OOS_PRACTICE;
 
@@ -1981,7 +1981,6 @@
     const uid = Account.user?.uid ?? null;
     if (accountForm.uid !== uid) {
       accountForm.uid = uid;
-      accountForm.loginExpanded = false;
       accountForm.nicknameError = "";
       accountForm.draft = null;
       accountForm.error = "";
@@ -2104,18 +2103,12 @@
       </div>
       <p id="nickname-error" class="nickname-error" aria-live="polite">${esc(accountForm.nicknameError)}</p>
     </form>
-    <details class="account-group" data-account-login ${accountForm.loginExpanded ? "open" : ""}>
-      <summary class="account-group-toggle">
-        <span class="account-group-icon">${icon("gear")}</span>
-        <strong class="account-group-title">로그인 계정</strong>
-        ${icon("down")}
-      </summary>
-      <div class="account-group-body">
+    <section class="account-group" aria-labelledby="login-account-title">
         <div class="account-current-login">
-          <span class="account-provider-mark" aria-hidden="true">${GOOGLE_MARK}</span>
+          <span class="account-provider-mark" role="img" aria-label="Google">${GOOGLE_MARK}</span>
           <div class="account-provider-copy">
-            <strong>Google 계정</strong>
-            <p class="account-email">${esc(user.email || "")}</p>
+            <h2 id="login-account-title">로그인 계정</h2>
+            <p class="account-email">${esc(user.email || "Google 계정")}</p>
           </div>
         </div>
         <div class="account-actions">
@@ -2126,8 +2119,7 @@
             ${icon("logout")} ${busy === "logout" ? "로그아웃 중…" : "로그아웃"}
           </button>
         </div>
-      </div>
-    </details>`;
+    </section>`;
   }
 
   function renderAccount() {
@@ -2740,11 +2732,6 @@
     const inquiryForm = document.getElementById("direct-inquiry-form");
     if (inquiryForm) bindDirectInquiry(inquiryForm);
 
-    const loginDetails = appEl.querySelector("[data-account-login]");
-    loginDetails?.addEventListener("toggle", () => {
-      if (loginDetails.isConnected) accountForm.loginExpanded = loginDetails.open;
-    });
-
     const profile = document.getElementById("account-profile-form");
     if (profile) {
       const input = profile.elements.nickname;
@@ -3115,7 +3102,6 @@
         document.getElementById("voice-options").hidden = !state.voiceExpanded;
       },
       "open-account": () => {
-        accountForm.loginExpanded = false;
         accountForm.nicknameError = "";
         accountForm.draft = null;
         accountForm.error = "";
