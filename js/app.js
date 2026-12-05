@@ -1294,11 +1294,12 @@
         ${icon("mic")}
         <span>${state.listening ? "듣고 있어요…" : "따라 말해 보기"}</span>
       </button>`;
-    const guestChoices = node.choices?.length ? `
+    const replyChoices = D.guestReplyChoices(sit, state.nodeId, state.history);
+    const guestChoices = replyChoices.length ? `
         <p class="flow-choice-title">손님이 이렇게 답하면 ${icon("arrowDown")}</p>
         <div class="choice-list">
-          ${node.choices.map((choice, i) => `
-            <button type="button" class="choice-btn" data-choice="${i}">
+          ${replyChoices.map((choice) => `
+            <button type="button" class="choice-btn" data-choice="${esc(choice.next)}">
               <span class="flow-choice-copy">
                 <span class="choice-meaning">${esc(choice.meaning)}</span>
                 ${choice.enExample && !choice.enExample.startsWith("(") ? `<span class="choice-en">"${formatEn(choice.enExample)}"</span>` : ""}
@@ -2793,11 +2794,7 @@
 
     appEl.querySelectorAll("[data-choice]").forEach((el) => {
       el.addEventListener("click", () => {
-        const cur = currentPhrase();
-        if (!cur) return;
-        const idx = Number(el.getAttribute("data-choice"));
-        const choice = cur.node.choices[idx];
-        if (choice) goNode(choice.next);
+        goNode(el.getAttribute("data-choice"));
       });
     });
 

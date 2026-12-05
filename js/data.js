@@ -95,6 +95,7 @@ window.OOS_DATA = (function () {
     // ——— Common 5 ———
     {
       id: "common-clarify",
+      afterRepeat: "s2",
       title: "되묻기·이해 확인",
       icon: "👂",
       industries: ["all"],
@@ -145,12 +146,7 @@ window.OOS_DATA = (function () {
         },
         clarify: FALLBACK.clarify,
         manager: FALLBACK.manager,
-        sos: {
-          ...FALLBACK.sos,
-          choices: FALLBACK.sos.choices.map(choice =>
-            choice.next === "__back__" ? { ...choice, next: "s2" } : choice
-          ),
-        },
+        sos: FALLBACK.sos,
       },
     },
     {
@@ -1923,6 +1919,28 @@ window.OOS_DATA = (function () {
     return SITUATIONS.find((s) => s.id === id) || null;
   }
 
+  // Keep the original question across multiple requests for clarification.
+  function guestReplyChoices(sit, nodeId, history) {
+    const choices = sit.nodes[nodeId].choices || [];
+    if (nodeId !== "clarify" && nodeId !== "sos") return choices;
+    const origin = history.slice().reverse().find(id => id !== "clarify" && id !== "sos") || sit.start;
+    const answers = (sit.nodes[origin]?.choices || []).filter(choice =>
+      choice.next !== "clarify" && choice.next !== "sos"
+    );
+    const options = [];
+    for (const choice of choices) {
+      if (choice.next === "__back__") {
+        if (sit.afterRepeat || !answers.length) {
+          options.push({ ...choice, next: sit.afterRepeat || origin });
+        } else {
+          options.push(...answers);
+        }
+      } else if (!options.some(option => option.next === choice.next)) {
+        options.push(choice);
+      }
+    }
+    return options;
+  }
   function getNodePhrase(node, industryId, slots) {
     if (!node) return { en: "", ko: "", incomplete: false };
 
@@ -2299,6 +2317,7 @@ window.OOS_DATA = (function () {
     getSituation,
     resolveText,
     getNodePhrase,
+    guestReplyChoices,
     findGuestReplies,
     guestRequestLabel,
     guestPracticeSeed,
