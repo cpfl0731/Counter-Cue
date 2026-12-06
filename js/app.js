@@ -86,7 +86,6 @@
     favoriteReturn: null,
     favoriteSituation: null,
     guestPracticeIndustry: null,
-    recentGuestPracticeOpen: false,
     custom: null,
     report: null,
     voiceExpanded: false,
@@ -534,9 +533,67 @@
     listenToGuest();
   }
 
+  function publishGuestAdvice(transcript, error) {
+    state.listenHandle = null;
+    state.listening = false;
+    const text = String(transcript || "").trim();
+    if (text) {
+      const industry = industryId();
+      const replies = D.findGuestReplies(text, industry);
+      const needsClarification = !replies.length;
+      if (needsClarification) {
+        const situation = D.getSituation("common-clarify");
+        replies.push({ ...D.FALLBACK.clarify, situationId: situation.id, nodeId: situation.start, title: situation.title });
+      }
+      for (const reply of replies) reply.practice = D.guestPracticeSeed(industry, reply);
+      const combined = D.combineGuestRequests(industry, replies);
+      if (!needsClarification) {
+        // Combined recommendations replay as a single situation. Store only validated practice seeds.
+        const entries = replies.filter((reply) => !combined?.parts.includes(reply)).map((reply) => reply.practice);
+        if (combined) entries.unshift(combined.practice);
+        try {
+          Store.rememberRecentGuestPractice(entries);
+        } catch {
+          // The live replies are still usable when the device cannot store a history entry.
+        }
+      }
+      state.guestAdvice = { transcript: text, replies, combined, error, needsClarification };
+    } else {
+      state.guestAdvice = { error: error || "손님 말을 인식하지 못했어요. 다시 받아 주세요." };
+    }
+    render();
+    pageScroll(0);
+    appEl.querySelector(".guest-advice-recognized")?.focus({ preventScroll: true });
+  }
+
+  function editGuestTranscript() {
+    const current = state.guestAdvice;
+    if (!current?.listening || current.editing || current.finishing) return;
+    current.editing = true;
+    current.editBase = current.transcript || "";
+    render();
+    setTimeout(() => {
+      const field = document.getElementById("guest-transcript-edit");
+      if (!field || state.guestAdvice !== current) return;
+      field.focus({ preventScroll: true });
+      const end = field.value.length;
+      try { field.setSelectionRange(end, end); } catch { /* Some mobile browsers reject a selection before focus settles. */ }
+      field.closest(".guest-advice-editing")?.scrollIntoView({ block: "nearest" });
+    }, 0);
+    state.listenHandle?.stop();
+  }
+
   function listenToGuest() {
     if (state.tab !== "work" || state.view !== "guest-advice") return;
     const current = state.guestAdvice;
+    if (current?.editing) {
+      const transcript = document.getElementById("guest-transcript-edit")?.value ?? current.transcript;
+      const handle = state.listenHandle;
+      state.listenHandle = null;
+      publishGuestAdvice(transcript);
+      handle?.stop();
+      return;
+    }
     if (current?.listening) {
       if (current.finishing) return;
       current.finishing = true;
@@ -562,39 +619,28 @@
       if (state.guestAdvice !== attempt) return;
       state.listenHandle = null;
       state.listening = false;
-      const { transcript } = attempt;
-      if (transcript) {
-        const industry = industryId();
-        const replies = D.findGuestReplies(transcript, industry);
-        const needsClarification = !replies.length;
-        if (needsClarification) {
-          const situation = D.getSituation("common-clarify");
-          replies.push({ ...D.FALLBACK.clarify, situationId: situation.id, nodeId: situation.start, title: situation.title });
-        }
-        for (const reply of replies) reply.practice = D.guestPracticeSeed(industry, reply);
-        const combined = D.combineGuestRequests(industry, replies);
-        if (!needsClarification) {
-          // Combined recommendations replay as a single situation. Store only validated practice seeds.
-          const entries = replies.filter((reply) => !combined?.parts.includes(reply)).map((reply) => reply.practice);
-          if (combined) entries.unshift(combined.practice);
-          try {
-            Store.rememberRecentGuestPractice(entries);
-          } catch {
-            // The live replies are still usable when the device cannot store a history entry.
-          }
-        }
-        state.guestAdvice = { transcript, replies, combined, error, needsClarification };
-      } else {
-        state.guestAdvice = { error: error || "손님 말을 인식하지 못했어요. 다시 받아 주세요." };
+      attempt.listening = false;
+      attempt.finishing = false;
+      if (attempt.editing) {
+        const field = document.getElementById("guest-transcript-edit");
+        if (field) attempt.transcript = field.value;
+        return;
       }
-      render();
-      pageScroll(0);
-      appEl.querySelector(".guest-advice-recognized")?.focus({ preventScroll: true });
+      publishGuestAdvice(attempt.transcript, error);
     }
     const handle = Speech.listen({
       continuous: true,
       onResult(text) {
         if (state.guestAdvice !== attempt) return;
+        if (attempt.editing) {
+          const field = document.getElementById("guest-transcript-edit");
+          if (field && field.value === attempt.editBase) {
+            attempt.transcript = text;
+            attempt.editBase = text;
+            field.value = text;
+          }
+          return;
+        }
         attempt.transcript = text;
         const live = document.getElementById("guest-live-text");
         if (!live) return;
@@ -1239,28 +1285,38 @@
       </details>`;
     }
     const finishing = Boolean(advice?.finishing);
-    const label = finishing ? "답변 찾는 중…" : listening ? "듣기 끝내고 답변 보기" : advice?.transcript ? "다시 듣고 답변 찾기" : "듣기 시작";
+    const editing = Boolean(advice?.editing);
+    const capturing = listening && !editing;
+    const label = finishing ? "답변 찾는 중…" : capturing ? "듣기 끝내고 답변 보기" : editing ? "답변 보기" : advice?.transcript ? "다시 듣고 답변 찾기" : "듣기 시작";
+    const transcriptCard = !capturing && !editing && advice?.transcript ? `<section class="guest-advice-transcript guest-advice-recognized" tabindex="-1" aria-labelledby="guest-recognized-heading">
+        <h2 id="guest-recognized-heading">손님이 한 말</h2>
+        <p lang="en" tabindex="0">${formatEn(advice.transcript)}</p>
+      </section>` : "";
+    const editorCard = editing ? `<section class="guest-advice-transcript guest-advice-editing" aria-labelledby="guest-recognized-heading">
+        <h2 id="guest-recognized-heading">손님이 한 말</h2>
+        <label class="visually-hidden" for="guest-transcript-edit">손님이 한 말 수정</label>
+        <textarea id="guest-transcript-edit" lang="en" rows="3" enterkeyhint="done" autocapitalize="sentences" spellcheck="true" placeholder="들은 대로 고쳐 적으세요">${esc(advice.transcript || "")}</textarea>
+        <p class="guest-advice-edit-hint">잘못 인식된 단어를 고친 뒤 답변 보기를 누르세요.</p>
+      </section>` : "";
     return `<div class="page guest-advice">
       <button type="button" class="back-link" data-action="flow-home">${icon("back")} 이전</button>
       <h1 class="visually-hidden">손님 말로 답변 찾기</h1>
-      ${!listening && advice?.transcript ? `<section class="guest-advice-transcript guest-advice-recognized" tabindex="-1" aria-labelledby="guest-recognized-heading">
-        <h2 id="guest-recognized-heading">손님이 한 말</h2>
-        <p lang="en" tabindex="0">${formatEn(advice.transcript)}</p>
-      </section>` : ""}
+      ${transcriptCard}
       ${cards ? `<section class="guest-advice-replies" aria-labelledby="guest-replies-heading">
         <h2 id="guest-replies-heading">추천 답변</h2>
         ${cards}
       </section>` : ""}
-      ${listening ? `<section class="guest-advice-transcript guest-advice-capture" aria-labelledby="guest-live-heading">
+      ${capturing ? `<section class="guest-advice-transcript guest-advice-capture" data-action="edit-guest-transcript" tabindex="0" role="button" aria-labelledby="guest-live-heading" aria-describedby="guest-edit-hint">
         <div class="guest-advice-capture-head">
           <h2 id="guest-live-heading">손님이 한 말</h2>
           <span class="guest-advice-status" role="status">${finishing ? "답변 찾는 중" : '<span class="guest-advice-recording-dot" aria-hidden="true"></span> 듣는 중'}</span>
         </div>
-        <p id="guest-live-text" aria-live="polite" tabindex="0">${advice.transcript ? formatEn(advice.transcript) : "손님이 말하면 여기에 표시돼요."}</p>
-      </section>` : ""}
-      ${!listening && !cards && !advice?.error ? '<p class="guest-advice-note">손님에게 먼저 동의를 받아 주세요.</p>' : ""}
+        <p id="guest-live-text" aria-live="polite">${advice.transcript ? formatEn(advice.transcript) : "손님이 말하면 여기에 표시돼요."}</p>
+        <p id="guest-edit-hint" class="guest-advice-edit-hint">${icon("pencil")} 눌러서 고치기</p>
+      </section>` : editorCard}
+      ${!listening && !editing && !cards && !advice?.error ? '<p class="guest-advice-note">손님에게 먼저 동의를 받아 주세요.</p>' : ""}
       ${advice?.error ? `<p class="guest-advice-error" role="alert">${esc(advice.error)}</p>` : ""}
-      <button type="button" class="btn ${cards ? "btn-secondary" : "btn-primary"} guest-advice-mic" data-action="listen-guest-advice" ${finishing ? "disabled" : ""}>${icon(listening ? "stop" : "mic")} ${label}</button>
+      <button type="button" class="btn ${cards ? "btn-secondary" : "btn-primary"} guest-advice-mic" data-action="listen-guest-advice" ${finishing ? "disabled" : ""}>${icon(capturing ? "stop" : editing ? "check" : "mic")} ${label}</button>
       ${!listening && (cards || advice?.error) ? `<button type="button" class="back-link guest-advice-browse" data-action="flow-home">답변 카드 직접 고르기 ${icon("chevron")}</button>` : ""}
     </div>`;
   }
@@ -1779,14 +1835,12 @@
       <span class="guest-practice-item"><strong class="label">${esc(title)}</strong>${summary ? `<small>${esc(summary)}</small>` : ""}</span>
       <span class="chev" aria-hidden="true">${icon("chevron")}</span>
     </button>`;
-    const front = recent ? `<div class="guest-recent-item">
-      ${launch}
-      <button type="button" class="btn guest-recent-save" data-action="save-recent-guest" data-history-key="${key}"
-        aria-label="${esc([title, summary, "저장하기"].filter(Boolean).join(" · "))}">저장</button>
-    </div>` : launch;
+    const save = recent
+      ? `<button type="button" class="recent-save" data-action="save-recent-guest" data-history-key="${key}" aria-label="${esc(title)} 저장">저장</button>`
+      : "";
     return `<div class="swipe-row guest-practice-swipe" data-swipe-key="${key}" data-history-industry="${esc(seed.industryId)}" data-swipe-collection="${recent ? "recentGuestPractice" : "guestPractice"}">
       <div class="swipe-delete-bg" aria-hidden="true">${icon("trash")}</div>
-      <div class="swipe-front">${front}</div>
+      <div class="swipe-front${recent ? " recent-practice-row" : ""}">${launch}${save}</div>
     </div>`;
   }
 
@@ -1801,15 +1855,8 @@
       ${items ? `${tip}<div class="situation-list guest-practice-list">${items}</div>` : `<p class="page-sub">아직 저장된 상황이 없어요.</p>`}
       ${entries.length > 3 ? `<button type="button" class="btn guest-practice-link" data-action="open-guest-practice-all">저장한 상황 전체 보기 ${icon("chevron")}</button>` : ""}
       ${items ? "" : tip}
-      <details class="guest-recent-panel" ${state.recentGuestPracticeOpen ? "open" : ""}>
-        <summary class="situation-btn">
-          <span class="ico" aria-hidden="true">${illustration("listen")}</span>
-          <strong class="label">최근 응대</strong>
-          <small>${recent.length}개</small>
-          ${icon("down")}
-        </summary>
-        ${recent.length ? `<div class="situation-list">${recent.map((seed) => guestPracticeItem(seed, true, { recent: true })).join("")}</div>` : `<p class="page-sub">아직 최근 응대가 없어요.</p>`}
-      </details>
+      <h2 class="practice-divider">최근 응대</h2>
+      ${recent.length ? `<div class="situation-list guest-practice-list">${recent.map((seed) => guestPracticeItem(seed, true, { recent: true })).join("")}</div>` : `<p class="page-sub">아직 최근 응대가 없어요.</p>`}
     </div>`;
   }
 
@@ -2746,7 +2793,6 @@
       return false;
     }
     if (!deletion) return false;
-    if (collection === "recentGuestPractice") state.recentGuestPracticeOpen = true;
     if (state.view === "guest-practice-all") state.guestPracticeIndustry = row.getAttribute("data-history-industry");
     showHistoryUndo(deletion, keyboard);
     return true;
@@ -2904,10 +2950,6 @@
     }
 
 
-    const recentPanel = appEl.querySelector(".guest-recent-panel");
-    recentPanel?.addEventListener("toggle", () => {
-      if (recentPanel.isConnected) state.recentGuestPracticeOpen = recentPanel.open;
-    });
     appEl.querySelectorAll("[data-tab]").forEach((el) => {
       el.addEventListener("click", () => switchTab(el.getAttribute("data-tab")));
     });
@@ -3040,6 +3082,7 @@
       "read-aloud": startReadAloud,
       "start-guest-advice": openGuestAdvice,
       "listen-guest-advice": listenToGuest,
+      "edit-guest-transcript": editGuestTranscript,
       "speak-guest-advice": (button) => {
         const reply = guestAdviceReply(button);
         if (reply) Speech.speak(reply.en, (error) => toast(error));
@@ -3067,7 +3110,6 @@
       },
       "close-guest-practice-history": () => {
         state.practiceLaunch = null;
-        state.recentGuestPracticeOpen = false;
         state.view = "home";
         render();
       },
@@ -3089,9 +3131,8 @@
           toast("상황을 저장하지 못했어요. 다시 시도해 주세요.");
           return;
         }
-        state.recentGuestPracticeOpen = true;
         render();
-        appEl.querySelector(".guest-recent-panel summary")?.focus({ preventScroll: true });
+        appEl.querySelector(`[data-swipe-collection="guestPractice"][data-swipe-key="${CSS.escape(key)}"] [data-action="practice-recent-guest"]`)?.focus({ preventScroll: true });
         toast("저장한 상황으로 옮겼어요.");
       },
       speak: () => {
@@ -3387,6 +3428,21 @@
         }
       },
     };
+
+    const guestTranscript = document.getElementById("guest-transcript-edit");
+    if (guestTranscript) {
+      guestTranscript.addEventListener("input", () => {
+        const advice = state.guestAdvice;
+        if (!advice?.editing) return;
+        advice.transcript = guestTranscript.value;
+        advice.editBase = null;
+      });
+    }
+    appEl.querySelector("[data-action='edit-guest-transcript']")?.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      editGuestTranscript();
+    });
 
     appEl.querySelectorAll("[data-action]").forEach((el) => {
       el.addEventListener("click", (e) => {

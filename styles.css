@@ -1417,6 +1417,12 @@ html.keyboard-open .practice-composer {
   background: var(--danger);
 }
 
+.guest-advice-capture[role="button"] { cursor: pointer; }
+.guest-advice-capture[role="button"]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 #guest-live-text {
   block-size: clamp(4.75rem, 16dvh, 7rem);
   margin-top: 8px;
@@ -1425,6 +1431,34 @@ html.keyboard-open .practice-composer {
   padding-inline-end: 4px;
   line-height: 1.5;
 }
+
+.guest-advice-edit-hint {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 8px;
+  color: var(--accent-dark);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.guest-advice-editing { border-color: var(--accent); }
+
+#guest-transcript-edit {
+  display: block;
+  width: 100%;
+  min-block-size: clamp(4.75rem, 16dvh, 7rem);
+  margin-top: 8px;
+  padding: 0;
+  border: 0;
+  resize: vertical;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: 1.5;
+}
+
+#guest-transcript-edit:focus { outline: none; }
 
 .guest-advice-recognized p {
   max-block-size: clamp(4.5rem, 17dvh, 7rem);
@@ -1534,40 +1568,41 @@ html.keyboard-open .practice-composer {
 .guest-practice-item { display: grid; gap: 3px; flex: 1; min-width: 0; }
 .guest-practice-list { margin-top: 8px; }
 .guest-practice-groups { display: grid; gap: 8px; margin-top: 12px; }
-.guest-practice-group > summary,
-.guest-recent-panel > summary { cursor: pointer; list-style: none; }
-.guest-practice-group > summary::-webkit-details-marker,
-.guest-recent-panel > summary::-webkit-details-marker { display: none; }
-.guest-practice-group > summary small,
-.guest-recent-panel > summary small { color: var(--text-muted); font-size: 0.76rem; white-space: nowrap; }
-.guest-practice-group > summary .ui-icon,
-.guest-recent-panel > summary > .ui-icon { color: var(--text-muted); transition: transform 0.15s var(--ease); }
-.guest-practice-group[open] > summary .ui-icon,
-.guest-recent-panel[open] > summary > .ui-icon { transform: rotate(180deg); }
-.guest-recent-panel { margin-top: 18px; }
-.guest-recent-panel > summary .ico { background: var(--practice-voice-bg); color: var(--accent-dark); }
-.guest-recent-panel > .situation-list,
-.guest-recent-panel > .page-sub { margin-top: 8px; }
-.guest-recent-item {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+.guest-practice-group > summary { cursor: pointer; list-style: none; }
+.guest-practice-group > summary::-webkit-details-marker { display: none; }
+.guest-practice-group > summary small { color: var(--text-muted); font-size: 0.76rem; white-space: nowrap; }
+.guest-practice-group > summary .ui-icon { color: var(--text-muted); transition: transform 0.15s var(--ease); }
+.guest-practice-group[open] > summary .ui-icon { transform: rotate(180deg); }
+.guest-practice-page .situation-list + .practice-divider { margin-top: 22px; }
+.recent-practice-row {
+  display: flex;
   align-items: center;
-  gap: 4px;
-  padding-right: 8px;
+  gap: 2px;
+  padding-right: 10px;
   background: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: var(--radius);
 }
-.guest-recent-item .situation-btn { border: 0; background: transparent; min-width: 0; padding-right: 4px; }
-.guest-recent-save {
-  min-height: 44px;
-  padding: 6px 10px;
-  border: 1px solid #a8cab6;
-  border-radius: 999px;
-  background: var(--practice-voice-bg);
-  color: var(--accent-dark);
-  font-size: 0.8rem;
+.recent-practice-row .situation-btn {
+  width: auto;
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
 }
+.recent-save {
+  flex: none;
+  min-height: 36px;
+  padding: 0 11px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.78rem;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+}
+.recent-save:active { background: var(--bg); }
 .guest-practice-group > .situation-list { margin-top: 8px; padding-inline-start: 12px; }
 .guest-practice-industry-cafe { background: #fff3e6; }
 .guest-practice-industry-convenience { background: #e8f3ea; }
@@ -2147,7 +2182,6 @@ html.keyboard-open .practice-composer {
   line-height: 1.45;
 }
 .swipe-tip .ui-icon { width: 13px; height: 13px; }
-.swipe-tip + .guest-recent-panel { margin-top: 0; }
 
 
 .swipe-row {
