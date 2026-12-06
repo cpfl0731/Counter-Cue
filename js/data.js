@@ -2019,36 +2019,81 @@ window.OOS_DATA = (function () {
       [/(?<!\bnot )(?<!\bdon\x27t )\b(?:change|switch|swap) (?:(?!(?:and|or|but)\b)[a-z]+ ){0,5}(?:to|for|with) (?<milk>(?:oat|soy|almond|regular) milk)\b/, "cafe-order-change", "s_check"],
       [/\b(?<milk>(?:oat|soy|almond|regular) milk) instead\b/, "cafe-order-change", "s_check"],
       [/(?<!\bnot )(?<!\bdon\x27t )\b(?:change|switch|swap) (?:(?:my|the|this|that) )?(?:order|drink|milk|latte|coffee|size|temperature)\b/, "cafe-order-change", "s_check"],
-      [/\b(?:pick(?:ing)? up|is my (?:drink|order) ready)\b/, "cafe-pickup", "s1"],
+      [/\b(?:pick(?:ing)? up|is my (?:drink|order) ready|order (?:number|no\.?))\b/, "cafe-pickup", "s1"],
       [/\b(?:to[- ]go|takeaway|take away|takeout|take out|take (?:it|that|this) with me|(?:get|have|take|make) (?:it|that|this) (?:togo|too go|two go))\b/, "cafe-here-or-go", "s2_go"],
+      [/\b(?:for here|dine in|eat in)\b/, "cafe-here-or-go", "s2_here"],
+      [/\b(?:tumbler|keep cup|reusable bottle)\b/, "cafe-reusable-cup", "s1"],
+      [/\b(?:hot|iced),? please\b/, "cafe-options", "s2_size"],
+      [/\b(?:small|regular|medium|large|grande|venti),? please\b/, "cafe-options", "s3"],
+      [/\b(?:oat milk|soy milk|almond milk|less sweet)\b/, "cafe-options", "s3"],
+      [/\bkeep it as it is\b/, "cafe-order-change", "s_keep"],
+      [/\bregular cup is fine\b/, "cafe-reusable-cup", "s_regular"],
     ],
     convenience: [
-      [/\b(?:transit|transport|subway|bus|t money) card\b/, "cvs-transit-top-up", "s1"],
-      [/\b(?:microwave|heat (?:this|it) up|warm up)\b/, "cvs-heat-food", "s_help"],
+      [/\b(?:transit|transport|subway|bus|t[- ]?money) card\b/, "cvs-transit-top-up", "s1"],
+      [/\b(?:heat (?:this|it|my|the)(?: \w+){0,3} up|warm(?: \w+){0,3} up|microwave (?:this|it|my|the)|use the microwave)\b/, "cvs-heat-food", "s_help"],
       [/\b(?:bigger|larger) bag\b/, "cvs-bag", "s_large"],
       [/\b(?:bag costs?|cost of (?:a |the )?bag|how much (?:is|are) (?:a |the )?bags?)\b/, "cvs-bag", "s_price"],
-      [/\b(?:on sale|discount|coupon|buy one get one)\b/, "cvs-promo", "s1"],
+      [/\b(?:can i (?:get|have)|could i (?:get|have)|i need|do you have) (?:a |the )?(?:plastic |shopping )?bag\b/, "cvs-bag", "s_price"],
+      [/\b(?:on sale|discount|coupon|buy one get one|two for one)\b/, "cvs-promo", "s1"],
+      [/\b(?:where(?: is|'s| are| can i find)|which aisle|looking for)\b/, "cvs-location", "s2"],
+      [/\bin stock\b/, "cvs-location", "s_out"],
+      [/\bmy own bag\b/, "cvs-bag", "s_own"],
+      [/\bphone\b.*\b(?:transit|t[- ]?money) card\b|\b(?:transit|t[- ]?money) card\b.*\bphone\b/, "cvs-transit-top-up", "s_phone"],
     ],
     restaurant: [
       [/\b(?:allerg(?:y|ies|ic)|contain (?:nuts|peanuts|dairy)|ingredients)\b/, "rest-order", "s_allergy"],
+      [/\b(?:not yet|need a minute|still (?:looking|deciding))\b/, "rest-order", "s_wait"],
+      [/\b(?:i'd like|i would like|i'll have|can i (?:get|order)|could (?:i|we) (?:get|have|order)|we'll have|ready to order|just the (?!(?:bill|check|box|manager)\b)\w+)\b(?!\s+(?:a |the |to )?(?:refund|cancel|exchange|bill|check|box|manager|table|seat)\b)/, "rest-order", "s3"],
+      [/\bcould (?:we|i) also (?:get|have)\b/, "rest-order", "s_add"],
+      [/\b(?:not too spicy|less spicy|no onions|that(?:'s| is) everything)\b/, "rest-order", "s3"],
+      [/\bno special requests\b/, "rest-order", "s_extra"],
       [/\b(?:(?:pay|settle up) (?:separately|individually)|each pay for (?:our|their) own|split (?:the |our |this )?(?:bill|check)|separate (?:checks|bills))\b|(?:^|[.!?] *)separately,? please\b/, "rest-split-bill", "s_how"],
-      [/\b(?:get (?:the |our )?(?:bill|check)|pay now)\b/, "rest-split-bill", "s1"],
+      [/\b(?:get (?:the |our )?(?:bill|check)|pay now|check,? please|bill,? please|(?:have|get|like) the (?:bill|check))\b/, "rest-split-bill", "s1"],
+      [/\btogether,? please\b/, "rest-split-bill", "s_together"],
+      [/\b(?:split it evenly|pay for what (?:we|i) each ordered)\b/, "rest-split-bill", "s_check"],
       [/\b(?:still waiting for|missing (?:one |a )?(?:dish|meal|order)|never (?:came|arrived)|hasn\x27t (?:come|arrived))\b/, "rest-missing-dish", "s1"],
-      [/\b(?:leftovers|take the rest home|take (?:this|these) home|box (?:up|(?:it|this|that) up)|(?:to[- ]go|takeout) box|pack (?:up )?(?:the rest|what(?:'s| is) left)|pack (?:it|this|that) up)\b/, "rest-leftovers", "s_pack"],
-      [/\b(?:table for|how long (?:is|will) the wait)\b/, "rest-seating", "s2"],
+      [/\bcheck what (?:we|i) ordered\b/, "rest-missing-dish", "s_order"],
+      [/\b(?:leftovers|take the rest home|take (?:this|these) home|box (?:up|(?:it|this|that) up)|pack (?:up )?(?:the rest|what(?:'s| is) left)|pack (?:it|this|that) up)\b/, "rest-leftovers", "s_pack"],
+      [/\b(?:(?:a |the )?(?:to[- ]go |takeout )?box|container)\b/, "rest-leftovers", "s_box"],
+      [/\b(?:table for|reservation for|party of (?:\d+|two|three|four|five|six|seven|eight)|we(?:'re| are) (?:\d+|two|three|four|five|six|seven|eight)|(?:\d+|two|three|four|five|six|seven|eight) (?:people|persons|of us)|(?:two|three|four|five|six|seven|eight), please|how long (?:is|will) the wait)\b/, "rest-seating", "s2"],
     ],
     beauty: [
-      [/\b(?:tax.free|vat refund)\b/, "beauty-taxfree", "s_explain"],
-      [/\b(?:fragrance.free|no added fragrance|without fragrance|unscented)\b/, "beauty-fragrance", "s_label"],
+      [/\bwhat (?:is|does) tax.free\b/, "beauty-taxfree", "s_explain"],
+      [/\b(?:tax.free|tax refund|vat refund)\b/, "beauty-taxfree", "s2"],
+      [/\bregular payment\b/, "beauty-taxfree", "s_regular"],
+      [/\bhere(?:'s| is) my passport\b/, "beauty-taxfree", "s3"],
+      [/\b(?:don(?:'t| not) have my passport|no passport)\b/, "beauty-taxfree", "s_no_pass"],
+      [/\b(?:fragrance.free|no added fragrance|without fragrance|unscented|no scent|(?:have|has) (?:a |any )?fragrance)\b/, "beauty-fragrance", "s_label"],
+      [/\blight scent\b/, "beauty-fragrance", "s_light"],
       [/\b(?:tester|try (?:this|it) on)\b/, "beauty-tester", "s_tester"],
       [/\b(?:samples?)\b/, "beauty-tester", "s_sample"],
       [/\b(?:in stock|out of stock|sold out|still have this)\b/, "beauty-stock", "s1"],
-      [/\b(?:compare (?:two |these )?shades|which shade|foundation shade)\b/, "beauty-shade-match", "s1"],
+      [/\bother (?:stores|branches|shops)\b/, "beauty-stock", "s_branch"],
+      [/\b(?:too dark|a bit dark|looks dark)\b/, "beauty-shade-match", "s_lighter"],
+      [/\b(?:compare (?:two |these )?shades|which shade|foundation shade|my shade|too light|a bit light|shades?)\b/, "beauty-shade-match", "s1"],
+      [/\b(?:buy one get one|bogo|1\+1|2\+1)\b/, "beauty-promo", "s_deal"],
+      [/\b(?:free gift|gift with purchase)\b/, "beauty-promo", "s_gift"],
+      [/\b(?:dry skin|skin (?:is|feels) (?:really |very |so |usually )?dry|oily skin|skin (?:is|gets) (?:really |very )?oily|tends to get oily|combination skin|a bit of both)\b/, "beauty-moisturizer", "s_texture"],
+      [/\bmoisturi[sz]ers?\b/, "beauty-moisturizer", "s1"],
+      [/\bsomething light\b/, "beauty-moisturizer", "s_light"],
+      [/\bricher cream\b/, "beauty-moisturizer", "s_rich"],
+      [/\b(?:face masks?|sheet masks?)\b/, "beauty-location", "s_mask"],
+      [/\b(?:lipstick|mascara|makeup|foundation)\b/, "beauty-location", "s_makeup"],
+      [/\b(?:skincare|sunscreen|serum|face cream|face wash)\b/, "beauty-location", "s_skin"],
+      [/\b(?:where(?: is|'s| are| can i find)|looking for)\b/, "beauty-location", "s1"],
     ],
     all: [
-      [/\b(?:refund|return this|exchange|cancel (?:my|the) order)\b/, "common-refund", "s2_check"],
-      [/\b(?:card (?:was |got )?declined|payment (?:failed|didn\x27t go through)|pay (?:another way|by card|in cash|with (?:cash|another card|a different card)))\b/, "common-wait", "s1"],
-      [/\b(?:can i see a manager|speak (?:to|with) (?:a |the )?manager)\b/, "common-wait", "manager"],
+      [/\b(?:refund|return this|exchange|i(?:'d| would) like to cancel|cancel (?:my|the) (?:order|this))\b/, "common-refund", "s2_check"],
+      [/\b(?:card (?:was |got )?(?:declined|rejected)|payment (?:failed|didn\x27t go through)|card (?:didn\x27t|did not) work)\b/, "common-payment", "s1"],
+      [/\b(?:pay (?:in |with )?cash|cash is fine|i(?:'ll| will) pay cash)\b/, "common-payment", "s2_cash"],
+      [/\b(?:another card|different card|try (?:my |another )?card again)\b/, "common-payment", "s2_card"],
+      [/\bcancel,? please\b/, "common-payment", "s2_cancel"],
+      [/\b(?:sold out|out of stock|isn\x27t available|not available|don\x27t have (?:any|this|that|it)|unavailable)\b/, "common-unavailable", "s1"],
+      [/\bwhat else do you have\b/, "common-unavailable", "s2_alt"],
+      [/\bcheck again\b/, "common-unavailable", "manager"],
+      [/\bhow long will it take\b/, "common-wait", "s_wait"],
+      [/\b(?:can i (?:see|talk to|speak (?:to|with)) (?:a |the )?manager|speak (?:to|with) (?:a |the )?manager|talk to (?:a |the )?manager|manager, please)\b/, "common-wait", "manager"],
     ],
   };
 
@@ -2076,6 +2121,9 @@ window.OOS_DATA = (function () {
     "less-sugar": ["less sugar", "당도를 낮춰서"],
     "no-sugar": ["no sugar", "당도 없이"],
     decaf: ["decaf", "디카페인으로"],
+    "oat-milk": ["oat milk", "오트밀크"],
+    "soy-milk": ["soy milk", "두유"],
+    "almond-milk": ["almond milk", "아몬드 밀크"],
   };
   const DRINK_MILKS = { "oat milk": "오트밀크", "soy milk": "두유", "almond milk": "아몬드 밀크", "regular milk": "일반 우유" };
 
@@ -2169,9 +2217,12 @@ window.OOS_DATA = (function () {
     const extras = [
       [/\b(?:extra|double|additional) shots?\b/, "extra-shot"],
       [/\bhalf (?:the )?sugar\b/, "half-sugar"],
-      [/\b(?:less sugar|not too sweet)\b/, "less-sugar"],
+      [/\b(?:less sugar|less sweet|not too sweet)\b/, "less-sugar"],
       [/\b(?:no sugar|sugar[ -]?free|unsweetened)\b/, "no-sugar"],
       [/\bdecaf(?:feinated)?\b/, "decaf"],
+      [/\boat milk\b/, "oat-milk"],
+      [/\bsoy milk\b/, "soy-milk"],
+      [/\balmond milk\b/, "almond-milk"],
     ];
     for (const [extraPattern, id] of extras) {
       if (!extraPattern.test(text)) continue;
@@ -2263,7 +2314,54 @@ window.OOS_DATA = (function () {
       requests.set(key, request);
     }
     if (requests.has("rest-split-bill/s_how")) requests.delete("rest-split-bill/s1");
-    if (industryId === "cafe" && ![...requests.values()].some((request) => request.situationId === "cafe-order-change" || request.situationId === "cafe-pickup")) {
+    const hasRequest = (situationId, nodeId) => requests.has(situationId + "/" + nodeId);
+    if (["s_skin", "s_mask", "s_makeup"].some((nodeId) => hasRequest("beauty-location", nodeId))) {
+      requests.delete("beauty-location/s1");
+    }
+    if (hasRequest("beauty-moisturizer", "s_texture")) requests.delete("beauty-moisturizer/s1");
+    if (hasRequest("beauty-taxfree", "s_explain")) requests.delete("beauty-taxfree/s2");
+    if (hasRequest("beauty-shade-match", "s_lighter")) requests.delete("beauty-shade-match/s1");
+    if (hasRequest("rest-order", "s3") || hasRequest("rest-order", "s_allergy")) requests.delete("rest-order/s_wait");
+    if (hasRequest("beauty-stock", "s1") && !/\b(?:where|looking for)\b/.test(text)) {
+      ["s1", "s_skin", "s_mask", "s_makeup"].forEach((nodeId) => requests.delete("beauty-location/" + nodeId));
+    }
+    if (hasRequest("beauty-stock", "s_branch")) requests.delete("beauty-stock/s1");
+    if (hasRequest("beauty-shade-match", "s1") || hasRequest("beauty-shade-match", "s_lighter")) {
+      requests.delete("beauty-location/s_makeup");
+      requests.delete("beauty-location/s1");
+    }
+    if (hasRequest("beauty-moisturizer", "s_light") || hasRequest("beauty-moisturizer", "s_rich")) {
+      requests.delete("beauty-moisturizer/s1");
+      requests.delete("beauty-moisturizer/s_texture");
+    }
+    if (hasRequest("cvs-location", "s2") && /\b(?:where|looking for)\b/.test(text)) {
+      requests.delete("cvs-heat-food/s_help");
+    }
+    if (hasRequest("cvs-transit-top-up", "s_phone")) requests.delete("cvs-transit-top-up/s1");
+    if (hasRequest("rest-split-bill", "s_check") || hasRequest("rest-split-bill", "s_together")) {
+      requests.delete("rest-split-bill/s1");
+      requests.delete("rest-split-bill/s_how");
+    }
+    if (hasRequest("rest-order", "s_add")) requests.delete("rest-order/s3");
+    if (hasRequest("rest-leftovers", "s_pack") && hasRequest("rest-leftovers", "s_box")) {
+      requests.delete(/\b(?:box (?:this |it |that )?up|leftovers|take the rest home|take (?:this|these) home)\b/.test(text) ? "rest-leftovers/s_box" : "rest-leftovers/s_pack");
+    }
+    if (hasRequest("common-refund", "s2_check")) requests.delete("common-payment/s2_cancel");
+    if (hasRequest("cafe-order-change", "s_check") || hasRequest("cafe-order-change", "s_keep")) {
+      requests.delete("cafe-options/s2_size");
+      requests.delete("cafe-options/s3");
+      requests.delete("cafe-options/s3_extra");
+    }
+    if (hasRequest("common-unavailable", "s1")) {
+      for (const key of [...requests.keys()]) {
+        if (key.startsWith("cafe-options/")) requests.delete(key);
+      }
+    }
+    if (/\b(?:for here|dine in|eat in)\b.*\bor\b.*\b(?:to[- ]go|takeaway)\b|\b(?:to[- ]go|takeaway)\b.*\bor\b.*\b(?:for here|dine in|eat in)\b/.test(text)) {
+      requests.delete("cafe-here-or-go/s2_here");
+      requests.delete("cafe-here-or-go/s2_go");
+    }
+    if (industryId === "cafe" && !hasRequest("common-unavailable", "s1") && ![...requests.values()].some((request) => request.situationId === "cafe-order-change" || request.situationId === "cafe-pickup")) {
       const order = detectCafeDrinkOrder(text);
       if (order) {
         const nodeId = order.ask === "temperature" ? "s1" : order.ask === "size" ? "s2_size" : "s3";
@@ -2273,6 +2371,10 @@ window.OOS_DATA = (function () {
           position: order.position,
           details: [order],
         });
+        requests.delete("cafe-options/s1");
+        requests.delete("cafe-options/s2_size");
+        requests.delete("cafe-options/s3");
+        requests.delete("cafe-options/s3_extra");
       }
     }
     const ordered = [...requests.values()].sort((first, second) => first.position - second.position);
