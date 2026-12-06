@@ -1,8 +1,8 @@
-# OOS — Only One Sentence
+#Counter Cue
 
 알바·스태프용 **한 문장 영어** 도우미. 카페 / 편의점 / 식당 / 뷰티샵 상황에서 바로 쓸 문장을 고르고, 연습·발음·즐겨찾기를 지원합니다.
 
-**모바일·태블릿 미리보기:** https://cpfl0731.github.io/OOS/  
+**모바일·태블릿 미리보기:** https://cpfl0731.github.io/CounterCue/  
 (공개 페이지에는 `.env`/Gemini 키가 없습니다. UI·문장 플로우 확인용입니다.)
 
 ## 기능
