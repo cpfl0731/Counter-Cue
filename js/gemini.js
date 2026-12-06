@@ -1,46 +1,120 @@
-/** OOS Gemini client. The OOS server reads the API key and calls Gemini. */
+/** Counter Cue Gemini client. Uses the local server when it is running, otherwise the browser calls Gemini directly. */
 let readyPromise = null;
+let transport = null;
+const DIRECT_MODEL = "gemini-3.5-flash-lite";
+const DIRECT_FALLBACK_MODEL = "gemini-3.1-flash-lite";
+
+function clientApiKey() {
+  const config = window.COUNTER_CUE_GEMINI;
+  if (config && typeof config.getApiKey === "function") return config.getApiKey();
+  return String(config?.apiKey || "").trim();
+}
+
+function redactKey(message, key) {
+  const text = String(message || "");
+  return key ? text.split(key).join("[redacted]") : text;
+}
+
+function missingKeyError() {
+  return new Error("Gemini 키가 설정되지 않았어요.");
+}
+
+async function probeProxy() {
+  try {
+    const response = await fetch("./api/health", { method: "GET" });
+    const data = await response.json().catch(() => null);
+    if (!response.ok || !data || data.ok !== true) return null;
+    return data;
+  } catch {
+    return null;
+  }
+}
 
 async function proxyRequest(endpoint, options) {
   let response;
   try {
-    response = await fetch('./api/' + endpoint, options);
+    response = await fetch("./api/" + endpoint, options);
   } catch {
-    throw new Error('Counter Cue AI 서버에 연결되지 않았어요. 서버를 켜고 다시 시도해 주세요.');
+    throw new Error("Counter Cue AI 서버에 연결되지 않았어요. 서버를 켜고 다시 시도해 주세요.");
   }
 
   const data = await response.json().catch(() => null);
-  if (!data || response.status === 404 && !data.error) {
-    throw new Error('Counter Cue AI 서버가 필요한 기능이에요. Node 서버로 앱을 열어 주세요.');
+  if (!data || (response.status === 404 && !data.error)) {
+    throw new Error("Counter Cue AI 서버가 필요한 기능이에요. Node 서버로 앱을 열어 주세요.");
   }
-  if (/GEMINI_API_KEY.*없습니다/.test(data.error || '')) {
-    throw new Error('서버에 Gemini 키가 설정되지 않았어요.');
+  if (/GEMINI_API_KEY.*없습니다/.test(data.error || "")) {
+    throw new Error("서버에 Gemini 키가 설정되지 않았어요.");
   }
-  if (response.status === 401 || response.status === 403 || /api key not valid/i.test(data.error || '')) {
-    throw new Error('Gemini 키 인증에 실패했어요. 서버에 설정한 키와 프로젝트 권한을 확인해 주세요.');
+  if (response.status === 401 || response.status === 403 || /api key not valid/i.test(data.error || "")) {
+    throw new Error("Gemini 키 인증에 실패했어요. 키와 프로젝트 권한을 확인해 주세요.");
   }
   if (response.status === 429) {
-    throw new Error('Gemini 사용 한도에 도달했어요. 잠시 후 다시 시도해 주세요.');
+    throw new Error("Gemini 사용 한도에 도달했어요. 잠시 후 다시 시도해 주세요.");
   }
   if (response.status === 503) {
-    throw new Error('지금 AI 요청이 몰리고 있어요. 잠시 후 다시 시도해 주세요.');
+    throw new Error("지금 AI 요청이 몰리고 있어요. 잠시 후 다시 시도해 주세요.");
   }
   if (response.status === 504) {
-    throw new Error('AI 응답이 늦어지고 있어요. 잠시 후 다시 시도해 주세요.');
+    throw new Error("AI 응답이 늦어지고 있어요. 잠시 후 다시 시도해 주세요.");
   }
   if (!response.ok || !data.ok) {
-    throw new Error('Gemini 응답을 받지 못했어요. 잠시 후 다시 시도해 주세요.');
+    throw new Error("Gemini 응답을 받지 못했어요. 잠시 후 다시 시도해 주세요.");
   }
   return data;
 }
 
+async function generateDirect(model, { prompt, systemInstruction, responseJson }, key) {
+  const url = "https://generativelanguage.googleapis.com/v1beta/models/"
+    + encodeURIComponent(model)
+    + ":generateContent?key="
+    + encodeURIComponent(key);
+  const body = {
+    contents: [{ role: "user", parts: [{ text: prompt }] }],
+    generationConfig: { maxOutputTokens: 1024 },
+  };
+  if (systemInstruction) body.systemInstruction = { parts: [{ text: systemInstruction }] };
+  if (responseJson) body.generationConfig.responseMimeType = "application/json";
+
+  let response;
+  try {
+    response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    throw new Error("브라우저에서 Gemini에 연결하지 못했어요. 키의 HTTP 리퍼러 제한과 네트워크를 확인해 주세요.");
+  }
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const message = redactKey((data.error && data.error.message) || ("Gemini HTTP " + response.status), key);
+    const error = new Error(message);
+    error.status = response.status;
+    throw error;
+  }
+  const text = (data.candidates?.[0]?.content?.parts || []).map((part) => part.text || "").join("");
+  return { text, model };
+}
+
+function resetReady() {
+  readyPromise = null;
+  transport = null;
+}
+
 function ready() {
   if (!readyPromise) {
-    readyPromise = proxyRequest('health').then((data) => {
-      if (!data.geminiKeyConfigured) throw new Error('서버에 Gemini 키가 설정되지 않았어요.');
-      return data;
-    }).catch((error) => {
+    readyPromise = (async () => {
+      const proxy = await probeProxy();
+      if (proxy?.geminiKeyConfigured) {
+        transport = "proxy";
+        return { ok: true, transport };
+      }
+      if (!clientApiKey()) throw missingKeyError();
+      transport = "direct";
+      return { ok: true, transport };
+    })().catch((error) => {
       readyPromise = null;
+      transport = null;
       throw error;
     });
   }
@@ -78,17 +152,32 @@ async function generateContent(opts) {
   const prompt = String(opts?.prompt || '').trim();
   if (!prompt) throw new Error('prompt가 비어 있습니다.');
 
-  const data = await proxyRequest('gemini', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      prompt,
-      systemInstruction: opts.systemInstruction,
-      responseJson: Boolean(opts.responseJson),
-    }),
-  });
-  const text = String(data.text || '').trim();
-  if (!text) throw new Error('Gemini 응답이 비어 있습니다.');
+  await ready();
+  const payload = {
+    prompt,
+    systemInstruction: opts.systemInstruction,
+    responseJson: Boolean(opts.responseJson),
+  };
+  let data;
+  if (transport === "proxy") {
+    data = await proxyRequest("gemini", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+  } else {
+    const key = clientApiKey();
+    if (!key) throw missingKeyError();
+    try {
+      data = await generateDirect(DIRECT_MODEL, payload, key);
+    } catch (error) {
+      if (error.status !== 404 && error.status !== 400 && error.status !== 503) throw error;
+      data = await generateDirect(DIRECT_FALLBACK_MODEL, payload, key);
+    }
+    data = { text: data.text, model: data.model };
+  }
+  const text = String(data.text || "").trim();
+  if (!text) throw new Error("Gemini 응답이 비어 있습니다.");
   return { ok: true, text, model: data.model };
 }
 
@@ -598,6 +687,7 @@ function startSpeechRecognition(opts) {
 
 window.OOS_GEMINI = {
   ready,
+  resetReady,
   health,
   generateContent,
   generateGuestOpener,

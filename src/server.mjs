@@ -1,5 +1,5 @@
 /**
- * OOS local proxy — keeps GEMINI_API_KEY on the server only.
+ * Counter Cue local proxy — keeps GEMINI_API_KEY on the server only.
  * Run from project root: node src/server.mjs
  * Open: http://localhost:8791
  */
@@ -48,6 +48,8 @@ const MIME = {
   ".mjs": "text/javascript; charset=utf-8",
   ".json": "application/json; charset=utf-8",
   ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
   ".svg": "image/svg+xml",
   ".ico": "image/x-icon",
   ".txt": "text/plain; charset=utf-8",
@@ -212,7 +214,7 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, "localhost", () => {
-  console.log(`OOS proxy running at http://localhost:${PORT}`);
+  console.log(`Counter Cue proxy running at http://localhost:${PORT}`);
   console.log(
     API_KEY
       ? `Gemini model: ${MODEL}`

@@ -801,6 +801,11 @@ window.OOS_PRACTICE = (function () {
         results: node.checkResults.map((result) => result.meaning),
       }));
     const first = scenario.steps[0];
+    try {
+      await gemini.ready();
+    } catch {
+      return { ...demo, needsAi: true };
+    }
     const roleplay = await gemini.startRoleplay({
       industry: industry ? industry.label : scenario.industryId,
       situationKo: scenario.title,

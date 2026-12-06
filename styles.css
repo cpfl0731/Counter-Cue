@@ -1,4 +1,4 @@
-/* OOS visual system — cream + sage + amber, elevated density & texture */
+/* Counter Cue visual system — cream + sage + amber, elevated density & texture */
 :root {
   --bg: #fffbf2;
   --bg-deep: #fffbf2;
@@ -30,6 +30,7 @@
   --font: "Noto Sans KR", "Outfit", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   --font-en: "Outfit", "Noto Sans KR", sans-serif;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --keyboard-inset: 0px;
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -1057,6 +1058,17 @@ summary:focus-visible {
   z-index: 5;
 }
 
+html.keyboard-open .practice-session-page {
+  height: var(--app-height, 100dvh);
+  min-height: 0;
+  padding-bottom: 8px;
+  box-sizing: border-box;
+}
+
+html.keyboard-open .practice-composer {
+  bottom: 8px;
+}
+
 .practice-input-row {
   display: flex;
   gap: 8px;
@@ -1308,9 +1320,9 @@ summary:focus-visible {
   border-color: var(--phrase-listen-active, #2f5773);
 }
 
-.phrase-save { border-color: #f3e2a4; color: #f5c400; background: #fffdf3; }
-.phrase-save .ui-icon { fill: none; stroke: #f5c400; }
-.phrase-save.is-saved .ui-icon { fill: #ffe14a; stroke: none; }
+.phrase-save { border-color: #ffe9a0; color: #ffe500; background: #fffdf3; }
+.phrase-save .ui-icon { fill: none; stroke: #ffe500; }
+.phrase-save.is-saved .ui-icon { fill: #ffe500; stroke: none; }
 
 .flow-repeat,
 .flow-show,

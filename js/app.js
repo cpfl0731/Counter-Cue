@@ -118,10 +118,14 @@
         <button type="button" class="btn btn-danger" data-confirm="yes">${esc(opts.okLabel || "삭제")}</button>
       </div>
     </div>`;
+    const cancel = () => {
+      hideConfirm();
+      if (opts.onCancel) opts.onCancel();
+    };
     back.addEventListener("click", (e) => {
-      if (e.target === back) hideConfirm();
+      if (e.target === back) cancel();
     });
-    back.querySelector('[data-confirm="no"]').addEventListener("click", () => hideConfirm());
+    back.querySelector('[data-confirm="no"]').addEventListener("click", cancel);
     back.querySelector('[data-confirm="yes"]').addEventListener("click", () => {
       hideConfirm();
       if (opts.onOk) opts.onOk();
@@ -1663,9 +1667,11 @@
 
   function practiceTextInput({ action, draft, retry, hasError }) {
     const label = retry ? "같은 질문에 영어로 다시 답하기" : "영어로 답하기";
-    return `<div class="practice-input-row">
-      <input type="text" id="practice-input" placeholder="${label}" aria-label="${label}" value="${esc(draft || "")}" autocomplete="off" />
-      <button type="button" class="btn btn-primary practice-send-btn" data-action="${action}">${hasError ? "다시 보내기" : "보내기"}</button>
+    return `<div class="practice-composer">
+      <div class="practice-input-row">
+        <input type="text" id="practice-input" placeholder="${label}" aria-label="${label}" value="${esc(draft || "")}" autocomplete="off" />
+        <button type="button" class="btn btn-primary practice-send-btn" data-action="${action}">${hasError ? "다시 보내기" : "보내기"}</button>
+      </div>
     </div>`;
   }
 
@@ -1842,7 +1848,7 @@
       const canAnswer = !s.needsAi && !s.done && (!review || review.editing || voiceDraft || state.listening || state.practiceBusy);
       const replyBubble = canAnswer ? practiceReplyBubble({
         hint: !review && !voiceDraft && !state.practiceBusy && !state.practiceLaunch ? Practice.getPracticeHint(s) : null,
-        input: state.practiceBusy ? "" : textInput,
+        input: "",
         transcript: voiceDraft?.transcript || (isVoice || state.practiceBusy ? state.practiceDraft : ""),
         listening: isVoice && state.listening,
         voiceAction: voiceDraft ? "voice-answer" : "",
@@ -1877,7 +1883,7 @@
           state.practiceLaunch || state.practiceBusy
             ? `<p class="hint-inline" role="status">${state.practiceLaunch ? "손님의 첫 대사를 만들고 있어요…" : "손님이 답하고 있어요…"}</p>`
             : s.needsAi
-              ? `<p class="hint-inline" role="alert">AI 연습을 연결할 수 없어요. Counter Cue 서버에서 열어 주세요.</p>`
+              ? `<p class="hint-inline" role="alert">AI 연습을 연결할 수 없어요. 잠시 후 다시 시도해 주세요.</p>`
               : voiceDraft || review ? ""
               : s.done
               ? `<div class="btn-row">
@@ -1894,6 +1900,7 @@
                   </div>`
                 : ""
         }
+        ${!isVoice && canAnswer && !state.practiceBusy && !state.practiceLaunch ? textInput : ""}
         ${(s.needsAi || state.practiceError) && !state.practiceBusy && !state.practiceLaunch
           ? `<button type="button" class="back-link" data-action="practice-scripted">기본 대본으로 새로 시작</button>` : ""}
       </div>`;
@@ -2095,8 +2102,8 @@
     ["restaurant-man", "요식업 · 남성"],
     ["convenience-woman", "편의점 · 여성"],
     ["convenience-man", "편의점 · 남성"],
-    ["beauty-woman", "뷰티숍 · 여성"],
-    ["beauty-man", "뷰티숍 · 남성"],
+    ["beauty-woman", "뷰티샵 · 여성"],
+    ["beauty-man", "뷰티샵 · 남성"],
   ];
 
   function currentProfileAvatar(uid = Account.user?.uid) {
@@ -2409,7 +2416,7 @@
   function friendlyAiError(e, fallback) {
     const msg = String((e && e.message) || "");
     if (/API key|UNAUTHENTICATED|401|403|GEMINI_API_KEY/.test(msg) || msg.trim().startsWith("{")) {
-      return fallback;
+      return "Gemini 키를 확인하지 못했어요. 잠시 후 다시 시도해 주세요.";
     }
     return msg || fallback;
   }
@@ -2524,7 +2531,7 @@
       const canAnswer = !c.done && (!review || review.editing || voiceDraft || state.listening || c.busy);
       const replyBubble = canAnswer ? practiceReplyBubble({
         hint: !review && !voiceDraft && !c.busy ? Practice.getPracticeHint({ messages: c.messages, industryId: c.industryId }) : null,
-        input: c.busy ? "" : textInput,
+        input: "",
         transcript: voiceDraft?.transcript || (isVoice || c.busy ? c.draft : ""),
         listening: isVoice && state.listening,
         voiceAction: voiceDraft ? "custom-voice" : "",
@@ -2560,6 +2567,7 @@
                 </div>`
               : ""
         }
+        ${!isVoice && canAnswer && !c.busy ? textInput : ""}
         ${c.error ? `<p class="hint-inline report-error" role="alert">${esc(c.error)}</p>` : ""}
         <button type="button" class="back-link" data-action="custom-start" ${c.busy ? "disabled" : ""}>같은 상황 다시 연습</button>
       </div>`;
@@ -2802,7 +2810,20 @@
         const shouldDelete = gesture.axis === "horizontal" && gesture.x - event.clientX >= deleteThreshold();
         gesture = null;
         row.classList.remove("is-swiping");
-        if (!shouldDelete || !remove(false)) reset();
+        if (!shouldDelete) {
+          reset();
+          return;
+        }
+        reset();
+        const phrase = row.querySelector(".en, .choice-meaning, strong")?.textContent?.trim();
+        showConfirm({
+          title: "삭제할까요?",
+          body: phrase
+            ? `「${phrase.length > 72 ? phrase.slice(0, 72) + "…" : phrase}」을 삭제합니다. 삭제한 뒤에는 잠시 실행 취소할 수 있어요.`
+            : "삭제한 뒤에는 잠시 실행 취소할 수 있어요.",
+          okLabel: "삭제",
+          onOk: () => remove(false),
+        });
       });
       front.addEventListener("pointercancel", reset);
       front.addEventListener("lostpointercapture", (event) => {
@@ -2821,7 +2842,12 @@
       front.addEventListener("keydown", (event) => {
         if (event.key !== "Delete" || event.repeat || !event.target.matches("[aria-keyshortcuts=Delete]")) return;
         event.preventDefault();
-        remove(true);
+        showConfirm({
+          title: "삭제할까요?",
+          body: "삭제한 뒤에는 잠시 실행 취소할 수 있어요.",
+          okLabel: "삭제",
+          onOk: () => remove(true),
+        });
       });
     });
   }
@@ -3381,6 +3407,9 @@
         if (state.custom && state.custom.screen === "run") state.custom.draft = pInput.value;
         else state.practiceDraft = pInput.value;
       });
+      pInput.addEventListener("focus", () => {
+        setTimeout(() => pInput.scrollIntoView({ block: "center", inline: "nearest" }), 280);
+      });
       pInput.addEventListener("keydown", (e) => {
         if (e.key === "Enter") {
           if (state.custom && state.custom.screen === "run") actions["custom-send"]();
@@ -3393,6 +3422,22 @@
   }
 
   // sync stored voice prefs
+  function bindKeyboardInset() {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    const update = () => {
+      const inset = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
+      const open = inset > 60;
+      document.documentElement.style.setProperty("--keyboard-inset", Math.round(inset) + "px");
+      document.documentElement.style.setProperty("--app-height", Math.round(viewport.height) + "px");
+      document.documentElement.classList.toggle("keyboard-open", open);
+    };
+    viewport.addEventListener("resize", update);
+    viewport.addEventListener("scroll", update);
+    update();
+  }
+  bindKeyboardInset();
+
   Speech.setPrefs(Store.getVoicePrefs());
   state.phraseFilter = industryId() || "cafe";
 

@@ -1,10 +1,10 @@
-/* OOS content — draft, not professionally reviewed. Edit this file to change phrases. */
+/* Counter Cue content — draft, not professionally reviewed. Edit this file to change phrases. */
 window.OOS_DATA = (function () {
   const INDUSTRIES = [
     { id: "cafe", label: "카페", icon: "cafe" },
     { id: "convenience", label: "편의점", icon: "convenience" },
     { id: "restaurant", label: "식당", icon: "restaurant" },
-    { id: "beauty", label: "뷰티숍", icon: "beauty" },
+    { id: "beauty", label: "뷰티샵", icon: "beauty" },
   ];
 
   function byIndustry(map) {
