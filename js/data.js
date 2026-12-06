@@ -2053,6 +2053,30 @@ window.OOS_DATA = (function () {
   };
 
   const DRINK_TEMPERATURES = { iced: "아이스", hot: "따뜻하게", cold: "차갑게" };
+  const DRINK_NAMES = {
+    "hot chocolate": "핫초콜릿",
+    "flat white": "플랫 화이트",
+    "cold brew": "콜드브루",
+    cappuccino: "카푸치노",
+    latte: "라테",
+    americano: "아메리카노",
+    espresso: "에스프레소",
+    macchiato: "마키아토",
+    mocha: "모카",
+    smoothie: "스무디",
+    coffee: "커피",
+    cocoa: "코코아",
+    tea: "티",
+    ade: "에이드",
+  };
+  const DRINK_SIZES = { small: "스몰", tall: "톨", regular: "레귤러", medium: "미디엄", large: "라지", grande: "그란데", venti: "벤티" };
+  const DRINK_EXTRAS = {
+    "extra-shot": ["an extra shot", "샷 추가"],
+    "half-sugar": ["half the sugar", "당도 절반"],
+    "less-sugar": ["less sugar", "당도를 낮춰서"],
+    "no-sugar": ["no sugar", "당도 없이"],
+    decaf: ["decaf", "디카페인으로"],
+  };
   const DRINK_MILKS = { "oat milk": "오트밀크", "soy milk": "두유", "almond milk": "아몬드 밀크", "regular milk": "일반 우유" };
 
   const DRINK_TOPPINGS = {
@@ -2125,6 +2149,92 @@ window.OOS_DATA = (function () {
     return { ...phrase, en, ko };
   }
 
+  function canonicalDrink(name) {
+    return name.replace(/s$/, "").replace(/ie$/, "y");
+  }
+
+  function detectCafeDrinkOrder(text) {
+    const pattern = new RegExp("\\b(?<drink>" + Object.keys(DRINK_NAMES).join("|") + ")s?\\b", "g");
+    const found = Array.from(text.matchAll(pattern)).find((match) => {
+      const prefix = text.slice(Math.max(0, match.index - 40), match.index);
+      return !/\b(?:no|not|without|don't|do not)\b[^.]{0,30}$/.test(prefix);
+    });
+    if (!found) return null;
+    const drink = Object.hasOwn(DRINK_NAMES, found.groups.drink) ? found.groups.drink : canonicalDrink(found.groups.drink);
+    if (!Object.hasOwn(DRINK_NAMES, drink)) return null;
+    const temperature = drink === "cold brew" ? "iced" : text.match(/\b(hot|iced|cold)\b/)?.[1];
+    const size = text.match(/\b(small|tall|regular|medium|large|grande|venti)\b/)?.[1];
+    const extraEn = [];
+    const extraKo = [];
+    const extras = [
+      [/\b(?:extra|double|additional) shots?\b/, "extra-shot"],
+      [/\bhalf (?:the )?sugar\b/, "half-sugar"],
+      [/\b(?:less sugar|not too sweet)\b/, "less-sugar"],
+      [/\b(?:no sugar|sugar[ -]?free|unsweetened)\b/, "no-sugar"],
+      [/\bdecaf(?:feinated)?\b/, "decaf"],
+    ];
+    for (const [extraPattern, id] of extras) {
+      if (!extraPattern.test(text)) continue;
+      extraEn.push(DRINK_EXTRAS[id][0]);
+      extraKo.push(DRINK_EXTRAS[id][1]);
+    }
+    const knownTemperature = Boolean(temperature) || drink === "hot chocolate";
+    const ask = !knownTemperature ? "temperature" : !size ? "size" : "confirm";
+    return {
+      drink,
+      temperature: temperature || "",
+      size: size || "",
+      extraEn,
+      extraKo,
+      ask,
+      position: found.index,
+    };
+  }
+
+  function cafeDrinkWords(order) {
+    const temperature = order.temperature && order.drink !== "hot chocolate" && order.drink !== "cold brew" ? order.temperature : "";
+    const englishName = [temperature, order.drink].filter(Boolean).join(" ");
+    const english = (order.size ? order.size + " " : "") + englishName;
+    const article = /^[aeiou]/.test(english) ? "an" : "a";
+    const extra = order.extraEn.length
+      ? " with " + (order.extraEn.length === 1 ? order.extraEn[0] : order.extraEn.slice(0, -1).join(", ") + " and " + order.extraEn.at(-1))
+      : "";
+    const namedTemperature = order.drink === "cold brew" || order.drink === "hot chocolate";
+    const koreanTemperature = namedTemperature ? "" : order.temperature === "hot" ? "따뜻한" : order.temperature === "iced" || order.temperature === "cold" ? "아이스" : "";
+    const korean = [order.size ? DRINK_SIZES[order.size] : "", koreanTemperature, DRINK_NAMES[order.drink]].filter(Boolean).join(" ");
+    const koreanExtra = order.extraKo.length ? ", " + order.extraKo.join(", ") : "";
+    return { article, english, extra, korean, koreanExtra };
+  }
+
+  function koreanParticleRo(text) {
+    const last = [...text].at(-1) || "";
+    const code = last.codePointAt(0);
+    if (code < 0xac00 || code > 0xd7a3) return "로";
+    const batchim = (code - 0xac00) % 28;
+    return batchim === 0 || batchim === 8 ? "로" : "으로";
+  }
+
+  function cafeOrderPhrase(order) {
+    const words = cafeDrinkWords(order);
+    const orderKo = words.korean + words.koreanExtra;
+    if (order.ask === "temperature") {
+      return {
+        en: "Sure. " + words.article[0].toUpperCase() + words.article.slice(1) + " " + words.english + words.extra + ". Would you like that hot or iced?",
+        ko: "네. " + orderKo + " 맞으시죠? 뜨겁게 드릴까요, 아이스로 드릴까요?",
+      };
+    }
+    if (order.ask === "size") {
+      return {
+        en: "Sure. " + words.article[0].toUpperCase() + words.article.slice(1) + " " + words.english + words.extra + ". What size would you like?",
+        ko: "네. " + orderKo + koreanParticleRo(orderKo) + " 준비할게요. 사이즈는 어떻게 드릴까요?",
+      };
+    }
+    return {
+      en: "Got it. " + words.article[0].toUpperCase() + words.article.slice(1) + " " + words.english + words.extra + ". I'll prepare that for you.",
+      ko: "알겠습니다. " + orderKo + koreanParticleRo(orderKo) + " 준비해 드릴게요.",
+    };
+  }
+
   function matchGuestRequests(text, rules) {
     return rules.flatMap(([pattern, situationId, nodeId]) =>
       Array.from(text.matchAll(new RegExp(pattern, "g")), (match) => ({
@@ -2153,6 +2263,18 @@ window.OOS_DATA = (function () {
       requests.set(key, request);
     }
     if (requests.has("rest-split-bill/s_how")) requests.delete("rest-split-bill/s1");
+    if (industryId === "cafe" && ![...requests.values()].some((request) => request.situationId === "cafe-order-change" || request.situationId === "cafe-pickup")) {
+      const order = detectCafeDrinkOrder(text);
+      if (order) {
+        const nodeId = order.ask === "temperature" ? "s1" : order.ask === "size" ? "s2_size" : "s3";
+        requests.set("cafe-options/" + nodeId + "/order", {
+          situationId: "cafe-options",
+          nodeId,
+          position: order.position,
+          details: [order],
+        });
+      }
+    }
     const ordered = [...requests.values()].sort((first, second) => first.position - second.position);
     return ordered.map(({ situationId, nodeId, details }) => {
       const situation = getSituation(situationId);
@@ -2162,13 +2284,20 @@ window.OOS_DATA = (function () {
       if (nodeId === "s_topping") {
         options = { topping: details[0].topping, extra: details.some((detail) => detail.extra) };
       }
-      const reply = options.topping ? cafeToppingPhrase(phrase, options)
+      const order = details.find((detail) => detail.drink);
+      if (order) options = order;
+      const reply = options.drink ? cafeOrderPhrase(options)
+        : options.topping ? cafeToppingPhrase(phrase, options)
         : situationId === "cafe-order-change" ? cafeChangePhrase(phrase, options) : phrase;
       return { situationId, nodeId, title: situation.title, options, ...reply };
     });
   }
 
   function guestRequestLabel(request) {
+    if (request.options?.drink && DRINK_NAMES[request.options.drink]) {
+      const words = cafeDrinkWords(request.options);
+      return "음료 주문 (" + words.korean + words.koreanExtra + ")";
+    }
     if (request.situationId === "cafe-order-change") {
       const options = guestPracticeOptionsLabel(request);
       return options ? "음료 변경 (" + options + ")" : "음료 변경";
@@ -2188,7 +2317,8 @@ window.OOS_DATA = (function () {
     const { situationId, nodeId } = request;
     const rules = [...(GUEST_REQUESTS[industryId] || []), ...GUEST_REQUESTS.all];
     const fallback = situationId === "common-clarify" && nodeId === "s1";
-    if (!fallback && !rules.some(([, id, node]) => situationId === id && nodeId === node)) return null;
+    const drinkOrder = situationId === "cafe-options" && request.options?.drink && Object.hasOwn(DRINK_NAMES, request.options.drink);
+    if (!fallback && !drinkOrder && !rules.some(([, id, node]) => situationId === id && nodeId === node)) return null;
 
     // Only predefined options can leave the recognition screen.
     const options = {};
@@ -2196,6 +2326,14 @@ window.OOS_DATA = (function () {
       const { temperature, milk } = request.options || {};
       if (typeof temperature === "string" && Object.hasOwn(DRINK_TEMPERATURES, temperature)) options.temperature = temperature;
       if (typeof milk === "string" && Object.hasOwn(DRINK_MILKS, milk)) options.milk = milk;
+    }
+    if (drinkOrder) {
+      options.drink = request.options.drink;
+      if (Object.hasOwn(DRINK_TEMPERATURES, request.options.temperature)) options.temperature = request.options.temperature;
+      if (Object.hasOwn(DRINK_SIZES, request.options.size)) options.size = request.options.size;
+      options.ask = request.options.ask === "temperature" || request.options.ask === "confirm" ? request.options.ask : "size";
+      options.extraEn = (request.options.extraEn || []).filter((extra) => Object.values(DRINK_EXTRAS).some((item) => item[0] === extra));
+      options.extraKo = (request.options.extraKo || []).filter((extra) => Object.values(DRINK_EXTRAS).some((item) => item[1] === extra));
     }
     if (situationId === "cafe-options" && nodeId === "s_topping") {
       const { topping, extra } = request.options || {};
@@ -2304,6 +2442,7 @@ window.OOS_DATA = (function () {
     if (combination?.reply) return combination.reply;
     const situation = getSituation(seed.situationId);
     const phrase = getNodePhrase(situation.nodes[seed.nodeId], seed.industryId, {});
+    if (seed.options?.drink) return cafeOrderPhrase(seed.options);
     if (seed.nodeId === "s_topping") return cafeToppingPhrase(phrase, seed.options);
     if (situation.id !== "cafe-order-change") return phrase;
     const reply = cafeChangePhrase(phrase, seed.options);

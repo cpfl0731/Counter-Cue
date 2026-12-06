@@ -2,9 +2,9 @@
 
 알바·스태프용 **한 문장 영어** 도우미. 카페 / 편의점 / 식당 / 뷰티샵 상황에서 바로 쓸 문장을 고르고, 연습·발음·즐겨찾기를 지원합니다.
 
-**모바일·태블릿 미리보기:** https://cpfl0731.github.io/OOS/
+**모바일·태블릿 미리보기:** https://cpfl0731.github.io/Counter-Cue/
 
-저장소와 폴더 이름은 `OOS`입니다. GitHub Pages 주소가 `/OOS/`라서 폴더와 저장소 이름은 바꾸지 않습니다. 화면과 문서의 앱 이름은 Counter Cue입니다.
+GitHub 저장소 이름은 `Counter-Cue`입니다. 화면과 문서의 앱 이름은 Counter Cue입니다.
 
 ## 기능
 
@@ -30,7 +30,7 @@ node src/server.mjs
 
 **공개 페이지 (GitHub Pages)** — `src/server.mjs`는 배포되지 않습니다. 방문자는 키를 입력하지 않습니다. 앱은 `js/gemini-config.js`의 키로 브라우저에서 Gemini를 직접 호출합니다.
 
-그 키는 페이지 소스와 네트워크 요청에 포함되고, 이 파일을 커밋하면 git 기록에도 남습니다. 시연이 끝나면 키를 재발급하고, Google Cloud에서 HTTP 리퍼러(`https://cpfl0731.github.io/*`, `http://127.0.0.1/*`, `http://localhost/*`)와 Generative Language API만 허용하세요. `.env`는 커밋하지 마세요.
+그 키는 페이지 소스와 네트워크 요청에 포함됩니다. 시연이 끝나면 키를 재발급하고, Google Cloud에서 HTTP 리퍼러(`https://cpfl0731.github.io/*`, `http://127.0.0.1/*`, `http://localhost/*`)와 Generative Language API만 허용하세요. `.env`는 커밋하지 마세요.
 
 ## Google 로그인
 

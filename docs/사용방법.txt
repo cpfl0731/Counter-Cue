@@ -1,8 +1,8 @@
 Counter Cue — 사용·실행 안내
 ========================================
 
-폴더와 GitHub 저장소 이름은 OOS입니다. 공개 주소는
-https://cpfl0731.github.io/OOS/ 이고, 이 주소가 유지되도록 폴더 이름은 바꾸지 않습니다.
+GitHub 저장소 이름은 Counter-Cue입니다. 공개 주소는
+https://cpfl0731.github.io/Counter-Cue/ 입니다.
 화면과 이 문서의 앱 이름은 Counter Cue입니다.
 
 
@@ -16,7 +16,7 @@ A) 로컬 서버 (키는 서버에만 둠)
 
 B) 공개 페이지 (서버 없음)
   1) 키는 js/gemini-config.js 에 한 번만 들어 있다. 방문자는 저장하지 않는다
-  2) https://cpfl0731.github.io/OOS/ 를 연다
+  2) https://cpfl0731.github.io/Counter-Cue/ 를 연다
   3) 글 연습, 음성 연습, 내 상황으로 연습이 그 키로 바로 시작된다
   4) 키는 페이지를 받은 브라우저의 요청에 포함된다
   5) 시연이 끝나면 키를 재발급하고, HTTP 리퍼러와 API 사용량을 제한한다
